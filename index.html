@@ -634,7 +634,8 @@ let restoreCur=null, gDenied=false;
   let st=null; try{ st=localStorage.getItem("money_gstate"); localStorage.removeItem("money_gstate"); restoreCur=Number(localStorage.getItem("money_cur"))||null; }catch(e){}
   if(h.get("access_token")&&st&&h.get("state")===st){
     try{ localStorage.setItem(GTOK,JSON.stringify({tok:h.get("access_token"),exp:Date.now()+Number(h.get("expires_in")||3600)*1000})); }catch(e){}
-  } else if(h.get("error")) gDenied=true;
+  } else if(h.get("error")){ let q=null; try{ q=sessionStorage.getItem("money_gquiet"); }catch(e){} if(!q) gDenied=true; }
+  try{ sessionStorage.removeItem("money_gquiet"); }catch(e){}
   history.replaceState(null,"",location.pathname+location.search);
 })();
 const MONTHS=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -936,7 +937,7 @@ function classifyShifts(events){
 const tzOff=(y,m)=>{ try{ const n=new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"longOffset"}).formatToParts(new Date(Date.UTC(y,m-1,1,12))).find(x=>x.type==="timeZoneName").value.replace("GMT",""); return n||"+00:00"; }catch(e){ return "+02:00"; } };
 const monthStart=(y,m)=>`${y}-${pad(m)}-01T00:00:00${tzOff(y,m)}`;
 function gToken(){ try{ const t=JSON.parse(localStorage.getItem(GTOK)||"null"); return t&&t.exp>Date.now()+60000?t.tok:null; }catch(e){ return null; } }
-function gConnect(){
+function gConnect(quiet){
   const st=Math.random().toString(36).slice(2);
   try{ localStorage.setItem("money_gstate",st); localStorage.setItem("money_cur",String(cur)); }catch(e){}
   const q=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:location.origin+location.pathname,response_type:"token",
@@ -944,6 +945,8 @@ function gConnect(){
   // the calendar's own account, so Google skips the account picker next time
   let hint=null; try{ hint=localStorage.getItem("money_ghint"); }catch(e){}
   if(hint) q.set("login_hint",hint); else q.set("prompt","select_account");
+  // the automatic renewal never shows a Google sign-in page: if Google needs one, it comes back at once and the app keeps the last numbers
+  if(quiet){ q.set("prompt","none"); try{ sessionStorage.setItem("money_gquiet","1"); }catch(e){} }
   location.href="https://accounts.google.com/o/oauth2/v2/auth?"+q;
 }
 async function fetchMonth(m){
@@ -1017,7 +1020,7 @@ function autoReconnect(){
     if(!(localStorage.getItem("money_ghint")||localStorage.getItem(GTOK))||sessionStorage.getItem("money_gauto")) return;
     sessionStorage.setItem("money_gauto","1");
   }catch(e){ return; }
-  gConnect();
+  gConnect(true);
 }
 function loadShifts(){
   shLoadedFor=cur; const k=key(cur);
