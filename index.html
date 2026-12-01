@@ -175,6 +175,7 @@ button.kpi-link[aria-selected="true"]{border-color:var(--accent);background:var(
 .lg-rt .grp-toggle{border-bottom-color:var(--rt)} .lg-rt .grp-toggle .caret,.lg-rt .lg-sum{color:var(--rt)}
 .c-rt{background:var(--rt-bg);color:var(--rt)}
 .net-note{padding:10px 2px 0;display:flex;flex-direction:column;gap:6px}
+.net-btn{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--gc,var(--accent));padding:10px 2px 0;cursor:pointer;display:block}
 .lg-pv .lg-h{border-bottom-color:var(--car)} .lg-pv .lg-sum{color:var(--car)} .lg-pv{margin-top:14px}
 .grp-toggle{font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--accent);width:100%;text-align:right;cursor:pointer}
 .lg-cty .grp-toggle{border-bottom-color:var(--save)}
@@ -397,7 +398,6 @@ a.task:hover{border-color:var(--accent)}
         <div id="ownBox"></div>
         <div class="sh-head"><span class="status" id="incStatus" role="status" style="flex:1">טוען מהיומן…</span><button class="refresh" id="incRefresh">רענון מהיומן</button></div>
       </div>
-      <p class="foot" id="inFoot"></p>
     </div>
 
     <div class="view" id="viewPatur" hidden>
@@ -1281,7 +1281,7 @@ function renderIncome(){
     if(!list.length) return "";
     const h=list.reduce((a,x)=>a+x.hrs,0);
     const open=!!grpOpen[cls];
-    return `<div class="lg ${cls}"><button type="button" class="lg-h grp-toggle" data-g="${cls}" aria-expanded="${open}"><span class="caret" aria-hidden="true">${open?"▾":"‹"}</span><b>${title}</b><span class="small muted">${list.length===1?"משמרת אחת":list.length+" משמרות"} · ${fmt2(h)} שעות</span><span class="lg-sum num">${fmt2(sum)} ₪</span></button><div class="grp-body"${open?"":" hidden"}>${list.map(rowOf).join("")}</div>${note?`<div class="net-note">${note}</div>`:""}<button type="button" class="xl-btn" data-g="${cls}">קובץ אקסל של ${title} ל${MONTHS[cur-1]}</button></div>`;
+    return `<div class="lg ${cls}"><button type="button" class="lg-h grp-toggle" data-g="${cls}" aria-expanded="${open}"><span class="caret" aria-hidden="true">${open?"▾":"‹"}</span><b>${title}</b><span class="small muted">${list.length===1?"משמרת אחת":list.length+" משמרות"} · ${fmt2(h)} שעות</span><span class="lg-sum num">${fmt2(sum)} ₪</span></button><div class="grp-body"${open?"":" hidden"}>${list.map(rowOf).join("")}</div>${note?`<button type="button" class="net-btn" data-g="${cls}" aria-expanded="${!!netOpen[cls]}">${netOpen[cls]?"▾":"‹"} ברוטו ונטו</button><div class="net-note"${netOpen[cls]?"":" hidden"}>${note}</div>`:""}<button type="button" class="xl-btn" data-g="${cls}">קובץ אקסל של ${title} ל${MONTHS[cur-1]}</button></div>`;
   };
   xlGroups={"lg-reg":["משמרות HIIT",reg],"lg-cty":["משמרות קנטרי",cty],"lg-ems":["EMS",ems],"lg-rt":["רתחות",rt]};
   loadXlsx();
@@ -1289,10 +1289,11 @@ function renderIncome(){
   const notes=s.flags.map(f=>`<div class="sh-notice" style="background:var(--warn-bg);color:var(--warn)">${esc(f)}</div>`).join("");
   body.innerHTML=(rows||`<p class="muted small">אין משמרות ביומן בחודש הזה.</p>`)+notes
     +(manual&&rows?`<p class="small muted">בחודש הזה רשמת משכורת בפועל, אז היא נספרת בסיכום במקום המשמרות.</p>`:"");
+  body.querySelectorAll(".net-btn").forEach(b=>b.addEventListener("click",()=>{ netOpen[b.dataset.g]=!netOpen[b.dataset.g]; renderIncome(); }));
   body.querySelectorAll(".xl-btn").forEach(b=>b.addEventListener("click",()=>exportXlsx(b.dataset.g)));
   body.querySelectorAll(".grp-toggle").forEach(b=>b.addEventListener("click",()=>{grpOpen[b.dataset.g]=!grpOpen[b.dataset.g]; renderIncome();}));
 }
-const grpOpen={};
+const grpOpen={}, netOpen={};
 // salaried job: rough payslip from the gross, 2026 rates (employee pension 6%; National Insurance + health 4.27% up to 7,703 a month, 12.17% above)
 function rtNet(g){
   if(!g) return "";
@@ -1427,7 +1428,6 @@ function applyProfile(v){
   PROV=(PROFILE.prov||[]).concat(PROFILE.extra?[Object.assign({lag:2},PROFILE.extra)]:[]).map((p,i)=>Object.assign({color:COLORS2[i%3][0],bg:COLORS2[i%3][1]},p));
   PROV.forEach(p=>{ if(!provNames[p.id]) provNames[p.id]=[]; if(!(p.id in provOpen)) provOpen[p.id]=false; });
   document.querySelectorAll("[data-t]").forEach(el=>{ el.innerHTML=(PROFILE.text||{})[el.dataset.t]||""; });
-  $("inFoot").textContent=`נספרים רק אירועים ביומן הראשי שלך ב־Google שהשם שלהם מתחיל ב"משמרת". "משמרת_קנטרי" נספרת בנפרד.${RATE?` משמרת שמתחילה בשבת משולמת ${SAT_RATE} ₪ לשעה, ושאר המשמרות ${RATE} ₪ לשעה.`:""} אירועים עם "אימון" בשם לא נספרים. האפליקציה רק קוראת מהיומן ולא משנה בו כלום.`;
   // shift pay depends on the rates, so re-derive what was already read from the calendar
   Object.keys(calDocs).forEach(k=>{ if(shifts[k]&&shifts[k].ok) shifts[k].atMs=0; applyCal(k); });
   renderPayments(); renderAll();
