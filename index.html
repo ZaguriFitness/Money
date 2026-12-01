@@ -22,7 +22,7 @@
   --bg:#F1F4F2; --surface:#FFFFFF; --ink:#1C2925; --muted:#5C6B66; --line:#D7DEDA;
   --accent:#1D6B58; --accent-soft:#E0EEE9;
   --ok:#2C7A4C; --ok-bg:#DCF0E3; --warn:#9A5B00; --warn-bg:#FBEED6; --bad:#B0261E; --bad-bg:#F7DDDA;
-  --save:#36548F; --save-bg:#E2E8F5; --gov:#7A4A8C; --gov-bg:#EFE4F3; --car:#1F7A8C; --car-bg:#DCEFF3; --mov:#A0521C; --mov-bg:#F7E6D8; --ems:#B03A6E; --ems-bg:#F8E1EC;
+  --save:#36548F; --save-bg:#E2E8F5; --gov:#7A4A8C; --gov-bg:#EFE4F3; --car:#1F7A8C; --car-bg:#DCEFF3; --mov:#A0521C; --mov-bg:#F7E6D8; --ems:#B03A6E; --ems-bg:#F8E1EC; --rt:#7A6A12; --rt-bg:#F2ECCF;
   --f-display:"Secular One","IBM Plex Sans Hebrew",system-ui,sans-serif;
   --f-body:"IBM Plex Sans Hebrew",system-ui,"Segoe UI",Arial,sans-serif;
   --r:12px;
@@ -31,12 +31,12 @@
   --bg:#111715; --surface:#19211F; --ink:#E5ECE9; --muted:#98A7A2; --line:#2A3532;
   --accent:#62C3A6; --accent-soft:#1C3430;
   --ok:#72D39C; --ok-bg:#1B3226; --warn:#F0B55C; --warn-bg:#382A13; --bad:#F38D84; --bad-bg:#3A1D1B;
-  --save:#A3B9EC; --save-bg:#1E2740; --gov:#D3A6E6; --gov-bg:#2E2236; --car:#7CCFDD; --car-bg:#173238; --mov:#F2A66B; --mov-bg:#3A2616; --ems:#F08DB8; --ems-bg:#3A1C2A; color-scheme:dark}}
+  --save:#A3B9EC; --save-bg:#1E2740; --gov:#D3A6E6; --gov-bg:#2E2236; --car:#7CCFDD; --car-bg:#173238; --mov:#F2A66B; --mov-bg:#3A2616; --ems:#F08DB8; --ems-bg:#3A1C2A; --rt:#D8C46A; --rt-bg:#332E14; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111715; --surface:#19211F; --ink:#E5ECE9; --muted:#98A7A2; --line:#2A3532;
   --accent:#62C3A6; --accent-soft:#1C3430;
   --ok:#72D39C; --ok-bg:#1B3226; --warn:#F0B55C; --warn-bg:#382A13; --bad:#F38D84; --bad-bg:#3A1D1B;
-  --save:#A3B9EC; --save-bg:#1E2740; --gov:#D3A6E6; --gov-bg:#2E2236; --car:#7CCFDD; --car-bg:#173238; --mov:#F2A66B; --mov-bg:#3A2616; --ems:#F08DB8; --ems-bg:#3A1C2A; color-scheme:dark}
+  --save:#A3B9EC; --save-bg:#1E2740; --gov:#D3A6E6; --gov-bg:#2E2236; --car:#7CCFDD; --car-bg:#173238; --mov:#F2A66B; --mov-bg:#3A2616; --ems:#F08DB8; --ems-bg:#3A1C2A; --rt:#D8C46A; --rt-bg:#332E14; color-scheme:dark}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55;direction:rtl}
 .wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:20px 60px;display:flex;flex-direction:column;gap:18px}
 h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0;line-height:1.25}
@@ -171,7 +171,10 @@ button.kpi-link[aria-selected="true"]{border-color:var(--accent);background:var(
 .lg-reg .lg-sum{color:var(--accent)} .lg-cty .lg-sum{color:var(--save)}
 .lg-ems .grp-toggle{border-bottom-color:var(--ems)} .lg-ems .grp-toggle .caret,.lg-ems .lg-sum{color:var(--ems)}
 .c-ems{background:var(--ems-bg);color:var(--ems)}
-.lg-reg{--gc:var(--accent)} .lg-cty{--gc:var(--save)} .lg-ems{--gc:var(--ems)}
+.lg-reg{--gc:var(--accent)} .lg-cty{--gc:var(--save)} .lg-ems{--gc:var(--ems)} .lg-rt{--gc:var(--rt)}
+.lg-rt .grp-toggle{border-bottom-color:var(--rt)} .lg-rt .grp-toggle .caret,.lg-rt .lg-sum{color:var(--rt)}
+.c-rt{background:var(--rt-bg);color:var(--rt)}
+.net-note{padding:10px 2px 0;display:flex;flex-direction:column;gap:6px}
 .lg-pv .lg-h{border-bottom-color:var(--car)} .lg-pv .lg-sum{color:var(--car)} .lg-pv{margin-top:14px}
 .grp-toggle{font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--accent);width:100%;text-align:right;cursor:pointer}
 .lg-cty .grp-toggle{border-bottom-color:var(--save)}
@@ -856,7 +859,7 @@ function renderYear(){
 // business turnover of a month: HIIT and EMS work, agency payouts that reached the bank, personal training, old "business" entries
 function bizTurnover(m){
   const s=shifts[key(m)], inc=getM(m).income||{};
-  const work=s&&s.ok?s.list.filter(x=>!x.isC).reduce((a,x)=>a+x.pay,0):null;
+  const work=s&&s.ok?s.list.filter(x=>!x.isC&&!x.isR).reduce((a,x)=>a+x.pay,0):null;
   const agency=PROV.reduce((a,p)=>a+(provBankFor(p,m)||0),0);
   return {work, other:agency+ownTotal(m)+(inc.biz||0)};
 }
@@ -880,7 +883,7 @@ function renderCeiling(){
 /* ---------- checks ---------- */
 
 /* ---------- shifts from Google Calendar (read-only Calendar API, OAuth redirect) ---------- */
-let RATE=0, SAT_RATE=0, EMS_RATE=0; const TZ="Asia/Jerusalem";
+let RATE=0, SAT_RATE=0, EMS_RATE=0, RT_RATE=40; const TZ="Asia/Jerusalem";
 const shifts={}; let shLoadedFor=null;
 const calState=GOOGLE_CLIENT_ID?"ok":"none";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
@@ -898,8 +901,8 @@ function classifyShifts(events){
   (events||[]).forEach(e=>{
     if(!e||e.status==="cancelled") return;
     const t=(e.summary||"").trim();
-    const isE=/(^|[^A-Za-z])EMS([^A-Za-z]|$)/i.test(t);
-    if(t.startsWith("אימון")&&!isE){
+    const isR=/רתחות/.test(t), isE=!isR&&/(^|[^A-Za-z])EMS([^A-Za-z]|$)/i.test(t);
+    if(t.startsWith("אימון")&&!isE&&!isR){
       if(e.start&&e.start.dateTime){
         const src=srcList(), hit=src.find(x=>new RegExp("[_\\s-]"+x.name+"(?![\\u0590-\\u05FF])").test(t)), tag=hit?hit.id:null;
         let name=t.replace(/^אימון[\s_\-:]*/,""); src.forEach(x=>{name=name.split(new RegExp("[_\\s-]*"+x.name,"g")).join(" ");});
@@ -908,18 +911,18 @@ function classifyShifts(events){
       }
       return;
     }
-    if(!isE&&(t.includes("אימון")||!t.startsWith("משמרת"))) return;
-    const isC=!isE&&/^משמרת[_ -]*קנטרי/.test(t);
+    if(!isE&&!isR&&(t.includes("אימון")||!t.startsWith("משמרת"))) return;
+    const isC=!isE&&!isR&&/^משמרת[_ -]*קנטרי/.test(t);
     if(!e.start||!e.start.dateTime||!e.end||!e.end.dateTime){
       flags.push("\""+t+"\" רשומה כאירוע של יום שלם בלי שעות, ולכן לא נספרה."); return;
     }
     const s=new Date(e.start.dateTime), en=new Date(e.end.dateTime);
-    const hrs=Math.round((en-s)/60000)/60, sat=!isE&&wdFmt.format(s)==="Sat", rate=isE?EMS_RATE:sat?SAT_RATE:RATE;
+    const hrs=Math.round((en-s)/60000)/60, sat=!isE&&!isR&&wdFmt.format(s)==="Sat", rate=isR?RT_RATE:isE?EMS_RATE:sat?SAT_RATE:RATE;
     // "+30" in the title is an extra amount for that shift; "+ name" without a number adds nothing
     const bonus=[...t.matchAll(/\+\s*(\d+(?:\.\d+)?)/g)].reduce((a,m)=>a+Number(m[1]),0);
     // HIIT on Wednesday and Saturday: opening and closing count 10 minutes each, so 20 more minutes at the shift's rate
-    const wd=wdFmt.format(s), oc=!isE&&!isC&&(wd==="Wed"||wd==="Sat")?Math.round(rate/3*100)/100:0;
-    const sh={t,s,en,hrs,sat,isC,isE,rate,bonus,oc,pay:Math.round((hrs*rate+bonus+oc)*100)/100,fl:[]};
+    const wd=wdFmt.format(s), oc=!isE&&!isC&&!isR&&(wd==="Wed"||wd==="Sat")?Math.round(rate/3*100)/100:0;
+    const sh={t,s,en,hrs,sat,isC,isE,isR,rate,bonus,oc,pay:Math.round((hrs*rate+bonus+oc)*100)/100,fl:[]};
     if(isC && !t.startsWith("משמרת_קנטרי")) sh.fl.push("השם לא כתוב \"משמרת_קנטרי\". נספרה כקנטרי.");
     if(hrs>12) sh.fl.push("יותר מ־12 שעות. לוודא שהשעות נכונות.");
     if(e.start.timeZone && e.start.timeZone!==TZ) sh.fl.push("שמורה באזור זמן "+e.start.timeZone+". חושב לפי שעון ישראל.");
@@ -980,7 +983,7 @@ function applyCal(k){
 }
 // HIIT on Saturday a week after another HIIT Saturday: +100 for each Saturday in a row (3 in a row = +200)
 const isoDay=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
-const hiitSats=list=>list.filter(x=>x.sat&&!x.isC&&!x.isE);
+const hiitSats=list=>list.filter(x=>x.sat&&!x.isC&&!x.isE&&!x.isR);
 function addSatStreak(k){
   const s=shifts[k], amt=PROFILE.satStreak||100; if(!s||!s.ok) return;
   const [y,m]=k.split("-").map(Number), pk=m===1?(y-1)+"-12":y+"-"+String(m-1).padStart(2,"0");
@@ -1240,10 +1243,10 @@ function renderIncome(){
   const body=$("incBody"), st=$("incStatus");
   const inc=getM(cur).income||{}, biz=(inc.extra||0)+(inc.biz||0), manual=false;
   const s=shifts[key(cur)], ok=s&&s.ok;
-  const reg=ok?s.list.filter(x=>!x.isC&&!x.isE):[], cty=ok?s.list.filter(x=>x.isC):[], ems=ok?s.list.filter(x=>x.isE):[];
-  const pay=l=>Math.round(l.reduce((a,x)=>a+x.pay,0)*100)/100, rp=pay(reg), cp=pay(cty), ep=pay(ems);
+  const reg=ok?s.list.filter(x=>!x.isC&&!x.isE&&!x.isR):[], cty=ok?s.list.filter(x=>x.isC):[], ems=ok?s.list.filter(x=>x.isE):[], rt=ok?s.list.filter(x=>x.isR):[];
+  const pay=l=>Math.round(l.reduce((a,x)=>a+x.pay,0)*100)/100, rp=pay(reg), cp=pay(cty), ep=pay(ems), tp=pay(rt);
   // split bar + legend (same look as expenses)
-  const parts=manual?[["משכורת בפועל",inc.hiit,"var(--accent)"]]:[["משמרות HIIT",rp,"var(--accent)"],["משמרות קנטרי",cp,"var(--save)"],["EMS",ep,"var(--ems)"]];
+  const parts=manual?[["משכורת בפועל",inc.hiit,"var(--accent)"]]:[["משמרות HIIT",rp,"var(--accent)"],["משמרות קנטרי",cp,"var(--save)"],["EMS",ep,"var(--ems)"],["רתחות",tp,"var(--rt)"]];
   PROV.forEach(p=>parts.push([p.name,provDueFor(p,cur)||0,p.color]));
   parts.push(["אימונים אישיים",ownTotal(cur),"var(--warn)"]);
   parts.push(["נוסף",biz,"var(--gov)"]);
@@ -1265,24 +1268,24 @@ function renderIncome(){
   st.textContent="עודכן מהיומן ב־"+s.at+(s.stale?" · לא התעדכן עכשיו":"")+(s.needAuth?" · לעדכון לוחצים על הכפתור":"");
   const now=new Date();
   const rowOf=x=>{
-    const fut=x.s>now, type=x.isE?"EMS":x.isC?"קנטרי":"HIIT";
+    const fut=x.s>now, type=x.isR?"רתחות":x.isE?"EMS":x.isC?"קנטרי":"HIIT";
     const extras=[x.bonus?`+ ${fmt2(x.bonus)} ₪ תוספת`:"",x.oc?`+ ${fmt2(x.oc)} ₪ פתיחה וסגירה`:"",x.streak?`+ ${fmt2(x.streak)} ₪ שבת ברצף`:""].filter(Boolean);
     return `<div class="row inc-row"><div class="day">${dnum.format(x.s)}<small>${dShort.format(x.s)}</small></div>
-      <div class="what"><b>${x.isE?"עבודה":"משמרת"}</b><span class="chip ${x.isE?"c-ems":x.isC?"c-cty":"c-home"}">${type}</span>${x.sat?'<span class="chip c-sat">שבת</span>':""}<span class="chip ${fut?"c-fut":"c-done"}">${fut?"מתוכננת":"עבדתי"}</span>
+      <div class="what"><b>${x.isE?"עבודה":"משמרת"}</b><span class="chip ${x.isR?"c-rt":x.isE?"c-ems":x.isC?"c-cty":"c-home"}">${type}</span>${x.sat?'<span class="chip c-sat">שבת</span>':""}<span class="chip ${fut?"c-fut":"c-done"}">${fut?"מתוכננת":"עבדתי"}</span>
         <div class="meta"><span class="nw" dir="ltr">${tFmt.format(x.s)} – ${tFmt.format(x.en)}</span> · <span class="nw">${fmt2(x.hrs)} שעות × ${x.rate} ₪</span></div>
         ${extras.map(e=>`<div class="meta nw">${e}</div>`).join("")}
         ${x.fl.map(f=>`<div class="meta" style="color:var(--warn)">${esc(f)}</div>`).join("")}</div>
       <span class="amt-ro num inc-amt">${fmt2(x.pay)}</span></div>`;
   };
-  const grp=(title,list,sum,cls)=>{
+  const grp=(title,list,sum,cls,note)=>{
     if(!list.length) return "";
     const h=list.reduce((a,x)=>a+x.hrs,0);
     const open=!!grpOpen[cls];
-    return `<div class="lg ${cls}"><button type="button" class="lg-h grp-toggle" data-g="${cls}" aria-expanded="${open}"><span class="caret" aria-hidden="true">${open?"▾":"‹"}</span><b>${title}</b><span class="small muted">${list.length===1?"משמרת אחת":list.length+" משמרות"} · ${fmt2(h)} שעות</span><span class="lg-sum num">${fmt2(sum)} ₪</span></button><div class="grp-body"${open?"":" hidden"}>${list.map(rowOf).join("")}</div><button type="button" class="xl-btn" data-g="${cls}">קובץ אקסל של ${title} ל${MONTHS[cur-1]}</button></div>`;
+    return `<div class="lg ${cls}"><button type="button" class="lg-h grp-toggle" data-g="${cls}" aria-expanded="${open}"><span class="caret" aria-hidden="true">${open?"▾":"‹"}</span><b>${title}</b><span class="small muted">${list.length===1?"משמרת אחת":list.length+" משמרות"} · ${fmt2(h)} שעות</span><span class="lg-sum num">${fmt2(sum)} ₪</span></button><div class="grp-body"${open?"":" hidden"}>${list.map(rowOf).join("")}</div>${note?`<div class="net-note">${note}</div>`:""}<button type="button" class="xl-btn" data-g="${cls}">קובץ אקסל של ${title} ל${MONTHS[cur-1]}</button></div>`;
   };
-  xlGroups={"lg-reg":["משמרות HIIT",reg],"lg-cty":["משמרות קנטרי",cty],"lg-ems":["EMS",ems]};
+  xlGroups={"lg-reg":["משמרות HIIT",reg],"lg-cty":["משמרות קנטרי",cty],"lg-ems":["EMS",ems],"lg-rt":["רתחות",rt]};
   loadXlsx();
-  const rows=grp("משמרות HIIT",reg,rp,"lg-reg")+grp("משמרות קנטרי",cty,cp,"lg-cty")+grp("EMS",ems,ep,"lg-ems");
+  const rows=grp("משמרות HIIT",reg,rp,"lg-reg")+grp("משמרות קנטרי",cty,cp,"lg-cty")+grp("EMS",ems,ep,"lg-ems")+grp("רתחות",rt,tp,"lg-rt",rtNet(tp));
   const notes=s.flags.map(f=>`<div class="sh-notice" style="background:var(--warn-bg);color:var(--warn)">${esc(f)}</div>`).join("");
   body.innerHTML=(rows||`<p class="muted small">אין משמרות ביומן בחודש הזה.</p>`)+notes
     +(manual&&rows?`<p class="small muted">בחודש הזה רשמת משכורת בפועל, אז היא נספרת בסיכום במקום המשמרות.</p>`:"");
@@ -1290,6 +1293,18 @@ function renderIncome(){
   body.querySelectorAll(".grp-toggle").forEach(b=>b.addEventListener("click",()=>{grpOpen[b.dataset.g]=!grpOpen[b.dataset.g]; renderIncome();}));
 }
 const grpOpen={};
+// salaried job: rough payslip from the gross, 2026 rates (employee pension 6%; National Insurance + health 4.27% up to 7,703 a month, 12.17% above)
+function rtNet(g){
+  if(!g) return "";
+  const pen=g*0.06, bl=Math.min(g,7703)*0.0427+Math.max(0,g-7703)*0.1217, net=g-pen-bl, er=g*0.125;
+  return `<div class="kv"><span>ברוטו</span><span class="v">${fmt2(g)} ₪</span>
+    <span>פנסיה, החלק שלך (6%)</span><span class="v">−${fmt2(pen)} ₪</span>
+    <span>ביטוח לאומי ובריאות</span><span class="v">−${fmt2(bl)} ₪</span>
+    <span>מס הכנסה</span><span class="v">כנראה 0*</span>
+    <span><b>נטו משוער לבנק</b></span><span class="v"><b>${fmt2(net)} ₪</b></span>
+    <span>המעסיק מפריש לך לפנסיה עוד (כ־12.5%)</span><span class="v">+${fmt2(er)} ₪</span></div>
+    <p class="small muted">* בזכות נקודות הזיכוי בדרך כלל לא ירד מס מהמשכורת הזו. בדוח השנתי המס מחושב על הכול ביחד (משכורת + עסק). הערכה בלבד: המספרים המדויקים יופיעו בתלוש.</p>`;
+}
 /* ---------- monthly hours sheet for the employer (.xlsx, shared from the phone) ---------- */
 let xlGroups={}, xlsxReady=null;
 // loaded ahead of the tap, so the share sheet can open straight from it
@@ -1329,7 +1344,7 @@ function exportXlsx(g){
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,MONTHS[cur-1]);
   // plain Latin file name: some browsers drop a Hebrew one and save "download"
-  const name=`${{"lg-reg":"HIIT","lg-cty":"Country","lg-ems":"EMS"}[g]}-${YEAR}-${String(cur).padStart(2,"0")}.xlsx`;
+  const name=`${{"lg-reg":"HIIT","lg-cty":"Country","lg-ems":"EMS","lg-rt":"Ratahot"}[g]}-${YEAR}-${String(cur).padStart(2,"0")}.xlsx`;
   const blob=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const file=new File([blob],name,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){ navigator.share({files:[file],title:name}).catch(()=>{}); return; }
@@ -1406,7 +1421,7 @@ function cloudDb(fs,uid){
 
 function applyProfile(v){
   PROFILE=Object.assign({payments:[],yearly:[],rate:0,satRate:0,prov:[],extra:null,text:{}},v||{});
-  P=PROFILE.payments||[]; YEARLY=PROFILE.yearly||[]; RATE=PROFILE.rate||0; SAT_RATE=PROFILE.satRate||0; EMS_RATE=PROFILE.emsRate||50;
+  P=PROFILE.payments||[]; YEARLY=PROFILE.yearly||[]; RATE=PROFILE.rate||0; SAT_RATE=PROFILE.satRate||0; EMS_RATE=PROFILE.emsRate||50; RT_RATE=PROFILE.rtRate||40;
   const COLORS=[["var(--car)","var(--car-bg)"],["var(--gov)","var(--gov-bg)"]];
   const COLORS2=[["var(--car)","var(--car-bg)"],["var(--mov)","var(--mov-bg)"],["var(--gov)","var(--gov-bg)"]];
   PROV=(PROFILE.prov||[]).concat(PROFILE.extra?[Object.assign({lag:2},PROFILE.extra)]:[]).map((p,i)=>Object.assign({color:COLORS2[i%3][0],bg:COLORS2[i%3][1]},p));
