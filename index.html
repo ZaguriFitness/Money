@@ -1608,33 +1608,40 @@ function openAccount(){
   const u=FB.user;
   openModal(`<h2>סנכרון בענן</h2>
     <p class="small">מחובר כ־<b dir="ltr">${esc(u.email||"")}</b>. הנתונים נשמרים בענן ומסתנכרנים בכל מכשיר שמתחברים בו לאותו חשבון.</p>
-    <div class="macts"><button type="button" class="refresh" id="l-out">התנתקות</button><button type="button" class="refresh" id="l-mail">החלפת המייל של החשבון</button><button type="button" class="refresh" data-act="cancel">סגור</button></div>`);
+    <div class="macts"><button type="button" class="refresh" id="l-out">התנתקות</button><button type="button" class="refresh" id="l-move">העברת MyMoney לחשבון אחר</button><button type="button" class="refresh" data-act="cancel">סגור</button></div>`);
   $("l-out").addEventListener("click",()=>FB.auth.signOut().then(()=>location.reload()));
-  $("l-mail").addEventListener("click",changeEmail);
+  $("l-move").addEventListener("click",moveAccount);
 }
-// same account and data, new sign-in email: Google sends a confirmation link to the new address first
-function changeEmail(){
-  const u=FB.user;
-  openModal(`<h2>החלפת המייל של החשבון</h2>
-    <p class="small">כל הנתונים נשארים באותו חשבון. רק המייל שאיתו מתחברים משתנה, גם כאן וגם באפליקציית האימונים. הסיסמה נשארת אותה סיסמה.</p>
-    <form id="mform" class="mform">
-      <label>המייל החדש<input id="m-new" type="email" autocomplete="email" required dir="ltr"></label>
-      <label>הסיסמה הנוכחית (לאימות)<input id="m-pass" type="password" autocomplete="current-password" required dir="ltr"></label>
-      <p class="small" id="m-err" hidden style="color:var(--bad)"></p>
-      <div class="macts"><button class="addbtn" type="submit">שליחת קישור אישור</button><button class="refresh" type="button" data-act="cancel">ביטול</button></div>
+// MyMoney alone moves to another sign-in (the training apps keep the current one): copy every money_* collection, then switch
+async function moveAccount(){
+  openModal(`<h2>העברת MyMoney לחשבון אחר</h2>
+    <p class="small">כל הנתונים של MyMoney יועתקו לחשבון החדש, ומשם תתחבר אליה. אפליקציות הכושר נשארות בחשבון הנוכחי, בלי שינוי.</p>
+    <form id="mvform" class="mform">
+      <label>המייל של החשבון החדש<input id="mv-email" type="email" autocomplete="username" required dir="ltr"></label>
+      <label>סיסמה לחשבון החדש (6 תווים לפחות)<input id="mv-pass" type="password" autocomplete="new-password" required minlength="6" dir="ltr"></label>
+      <p class="small" id="mv-err" hidden style="color:var(--bad)"></p>
+      <div class="macts"><button class="addbtn" type="submit">העברה</button><button class="refresh" type="button" data-act="cancel">ביטול</button></div>
     </form>`);
-  $("mform").addEventListener("submit",async ev=>{
-    ev.preventDefault(); const err=$("m-err"); err.hidden=true;
+  $("mvform").addEventListener("submit",async ev=>{
+    ev.preventDefault(); const err=$("mv-err"), btn=ev.target.querySelector(".addbtn"); err.hidden=true; btn.disabled=true; btn.textContent="מעביר…";
+    const email=$("mv-email").value.trim(), pass=$("mv-pass").value, old=FB.user;
     try{
-      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,$("m-pass").value));
-      const ne=$("m-new").value.trim();
-      await u.verifyBeforeUpdateEmail(ne);
-      openModal(`<h2>נשלח מייל אישור</h2>
-        <p>פתח את תיבת המייל של <b dir="ltr">${esc(ne)}</b> ולחץ על הקישור שהגיע מ־Google. רק אחרי הלחיצה המייל מתחלף.</p>
-        <p class="small muted">אחר כך מתחברים בכל המכשירים עם המייל החדש והסיסמה הרגילה.</p>
-        <div class="macts"><button class="refresh" type="button" data-act="cancel">סגור</button></div>`);
+      if(email.toLowerCase()===(old.email||"").toLowerCase()) throw {code:"same"};
+      // read everything while still signed in to the current account
+      const all={};
+      for(const c of Object.keys(COL)){ const snap=await FB.fs.collection(`users/${old.uid}/${COL[c]}`).get(); all[c]={}; snap.docs.forEach(d=>{ all[c][d.id]=d.data(); }); }
+      let cred;
+      try{ cred=await FB.auth.createUserWithEmailAndPassword(email,pass); }
+      catch(e){ if(e&&e.code==="auth/email-already-in-use") cred=await FB.auth.signInWithEmailAndPassword(email,pass); else throw e; }
+      const to=cloudDb(FB.fs,cred.user.uid), b=FB.fs.batch(); let n=0;
+      Object.entries(all).forEach(([c,o])=>Object.entries(o).forEach(([id,x])=>{ b.set(to.collection(c).doc(id),x); n++; }));
+      if(n) await b.commit();
+      try{ localStorage.setItem("money_email",email); }catch(e){}
+      toast("הועבר. מעכשיו מתחברים ל־MyMoney עם "+email);
+      setTimeout(()=>location.reload(),1500);
     }catch(e){
-      const c=e&&e.code; err.textContent=c==="auth/email-already-in-use"?"כבר יש חשבון אחר עם המייל הזה.":c==="auth/invalid-email"?"כתובת המייל לא תקינה":(c==="auth/wrong-password"||c==="auth/invalid-credential")?"הסיסמה לא נכונה":(AUTH_ERR[c]||"משהו השתבש. נסה שוב."); err.hidden=false;
+      const c=e&&e.code; btn.disabled=false; btn.textContent="העברה";
+      err.textContent=c==="same"?"זה המייל שאתה כבר מחובר אליו.":c==="auth/weak-password"?"הסיסמה צריכה להיות לפחות 6 תווים":(c==="auth/wrong-password"||c==="auth/invalid-credential")?"לחשבון הזה כבר יש סיסמה אחרת. כתוב את הסיסמה שלו.":(AUTH_ERR[c]||"משהו השתבש. נסה שוב."); err.hidden=false;
     }
   });
 }
