@@ -1608,8 +1608,35 @@ function openAccount(){
   const u=FB.user;
   openModal(`<h2>סנכרון בענן</h2>
     <p class="small">מחובר כ־<b dir="ltr">${esc(u.email||"")}</b>. הנתונים נשמרים בענן ומסתנכרנים בכל מכשיר שמתחברים בו לאותו חשבון.</p>
-    <div class="macts"><button type="button" class="refresh" id="l-out">התנתקות</button><button type="button" class="refresh" data-act="cancel">סגור</button></div>`);
+    <div class="macts"><button type="button" class="refresh" id="l-out">התנתקות</button><button type="button" class="refresh" id="l-mail">החלפת המייל של החשבון</button><button type="button" class="refresh" data-act="cancel">סגור</button></div>`);
   $("l-out").addEventListener("click",()=>FB.auth.signOut().then(()=>location.reload()));
+  $("l-mail").addEventListener("click",changeEmail);
+}
+// same account and data, new sign-in email: Google sends a confirmation link to the new address first
+function changeEmail(){
+  const u=FB.user;
+  openModal(`<h2>החלפת המייל של החשבון</h2>
+    <p class="small">כל הנתונים נשארים באותו חשבון. רק המייל שאיתו מתחברים משתנה, גם כאן וגם באפליקציית האימונים. הסיסמה נשארת אותה סיסמה.</p>
+    <form id="mform" class="mform">
+      <label>המייל החדש<input id="m-new" type="email" autocomplete="email" required dir="ltr"></label>
+      <label>הסיסמה הנוכחית (לאימות)<input id="m-pass" type="password" autocomplete="current-password" required dir="ltr"></label>
+      <p class="small" id="m-err" hidden style="color:var(--bad)"></p>
+      <div class="macts"><button class="addbtn" type="submit">שליחת קישור אישור</button><button class="refresh" type="button" data-act="cancel">ביטול</button></div>
+    </form>`);
+  $("mform").addEventListener("submit",async ev=>{
+    ev.preventDefault(); const err=$("m-err"); err.hidden=true;
+    try{
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,$("m-pass").value));
+      const ne=$("m-new").value.trim();
+      await u.verifyBeforeUpdateEmail(ne);
+      openModal(`<h2>נשלח מייל אישור</h2>
+        <p>פתח את תיבת המייל של <b dir="ltr">${esc(ne)}</b> ולחץ על הקישור שהגיע מ־Google. רק אחרי הלחיצה המייל מתחלף.</p>
+        <p class="small muted">אחר כך מתחברים בכל המכשירים עם המייל החדש והסיסמה הרגילה.</p>
+        <div class="macts"><button class="refresh" type="button" data-act="cancel">סגור</button></div>`);
+    }catch(e){
+      const c=e&&e.code; err.textContent=c==="auth/email-already-in-use"?"כבר יש חשבון אחר עם המייל הזה.":c==="auth/invalid-email"?"כתובת המייל לא תקינה":(c==="auth/wrong-password"||c==="auth/invalid-credential")?"הסיסמה לא נכונה":(AUTH_ERR[c]||"משהו השתבש. נסה שוב."); err.hidden=false;
+    }
+  });
 }
 $("cloudBtn").addEventListener("click",()=>FB.user?openAccount():cloudLogin());
 $("importNote").querySelector("button").addEventListener("click",cloudLogin);
