@@ -1608,9 +1608,31 @@ function openAccount(){
   const u=FB.user;
   openModal(`<h2>סנכרון בענן</h2>
     <p class="small">מחובר כ־<b dir="ltr">${esc(u.email||"")}</b>. הנתונים נשמרים בענן ומסתנכרנים בכל מכשיר שמתחברים בו לאותו חשבון.</p>
-    <div class="macts"><button type="button" class="refresh" id="l-out">התנתקות</button><button type="button" class="refresh" id="l-move">העברת MyMoney לחשבון אחר</button><button type="button" class="refresh" data-act="cancel">סגור</button></div>`);
+    <div class="macts"><button type="button" class="refresh" id="l-out">התנתקות</button><button type="button" class="refresh" id="l-pass">שינוי סיסמה</button><button type="button" class="refresh" id="l-move">העברת MyMoney לחשבון אחר</button><button type="button" class="refresh" data-act="cancel">סגור</button></div>`);
   $("l-out").addEventListener("click",()=>FB.auth.signOut().then(()=>location.reload()));
   $("l-move").addEventListener("click",moveAccount);
+  $("l-pass").addEventListener("click",changePassword);
+}
+function changePassword(){
+  const u=FB.user;
+  openModal(`<h2>שינוי סיסמה</h2>
+    <p class="small">לחשבון <b dir="ltr">${esc(u.email||"")}</b>.</p>
+    <form id="pwform" class="mform">
+      <label>הסיסמה הנוכחית<input id="pw-old" type="password" autocomplete="current-password" required dir="ltr"></label>
+      <label>הסיסמה החדשה (6 תווים לפחות)<input id="pw-new" type="password" autocomplete="new-password" required minlength="6" dir="ltr"></label>
+      <p class="small" id="pw-err" hidden style="color:var(--bad)"></p>
+      <div class="macts"><button class="addbtn" type="submit">שמירה</button><button class="refresh" type="button" data-act="cancel">ביטול</button></div>
+    </form>`);
+  $("pwform").addEventListener("submit",async ev=>{
+    ev.preventDefault(); const err=$("pw-err"); err.hidden=true;
+    try{
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,$("pw-old").value));
+      await u.updatePassword($("pw-new").value);
+      closeModal(); toast("הסיסמה שונתה");
+    }catch(e){
+      const c=e&&e.code; err.textContent=(c==="auth/wrong-password"||c==="auth/invalid-credential")?"הסיסמה הנוכחית לא נכונה. אם שכחת אותה: התנתקות, ואז \"שכחתי סיסמה\".":(AUTH_ERR[c]||"משהו השתבש. נסה שוב."); err.hidden=false;
+    }
+  });
 }
 // MyMoney alone moves to another sign-in (the training apps keep the current one): copy every money_* collection, then switch
 async function moveAccount(){
