@@ -883,7 +883,7 @@ function renderCeiling(){
 /* ---------- checks ---------- */
 
 /* ---------- shifts from Google Calendar (read-only Calendar API, OAuth redirect) ---------- */
-let RATE=0, SAT_RATE=0, EMS_RATE=0, RT_RATE=40; const TZ="Asia/Jerusalem";
+let RATE=0, SAT_RATE=0, EMS_RATE=0, RT_RATE=35; const TZ="Asia/Jerusalem";
 const shifts={}; let shLoadedFor=null;
 const calState=GOOGLE_CLIENT_ID?"ok":"none";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
@@ -1422,7 +1422,7 @@ function cloudDb(fs,uid){
 
 function applyProfile(v){
   PROFILE=Object.assign({payments:[],yearly:[],rate:0,satRate:0,prov:[],extra:null,text:{}},v||{});
-  P=PROFILE.payments||[]; YEARLY=PROFILE.yearly||[]; RATE=PROFILE.rate||0; SAT_RATE=PROFILE.satRate||0; EMS_RATE=PROFILE.emsRate||50; RT_RATE=PROFILE.rtRate||40;
+  P=PROFILE.payments||[]; YEARLY=PROFILE.yearly||[]; RATE=PROFILE.rate||0; SAT_RATE=PROFILE.satRate||0; EMS_RATE=PROFILE.emsRate||50; RT_RATE=PROFILE.rtRate||35;
   const COLORS=[["var(--car)","var(--car-bg)"],["var(--gov)","var(--gov-bg)"]];
   const COLORS2=[["var(--car)","var(--car-bg)"],["var(--mov)","var(--mov-bg)"],["var(--gov)","var(--gov-bg)"]];
   PROV=(PROFILE.prov||[]).concat(PROFILE.extra?[Object.assign({lag:2},PROFILE.extra)]:[]).map((p,i)=>Object.assign({color:COLORS2[i%3][0],bg:COLORS2[i%3][1]},p));
