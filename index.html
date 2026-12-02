@@ -396,7 +396,7 @@ a.task:hover{border-color:var(--accent)}
         <div class="ledger" id="incBody"><p class="muted small">המשמרות נטענות מהיומן…</p></div>
         <div id="provBoxes"></div>
         <div id="ownBox"></div>
-        <div class="sh-head"><span class="status" id="incStatus" role="status" style="flex:1">טוען מהיומן…</span><button class="refresh" id="incRefresh">רענון מהיומן</button></div>
+        <div class="sh-head"><span class="status" id="incStatus" role="status" style="flex:1">טוען מהיומן…</span><button class="refresh" id="incRefresh">רענון מהיומן</button><button type="button" class="linkbtn" id="calLinkBtn" style="flex-basis:100%;text-align:right">חיבור קבוע ליומן</button></div>
       </div>
     </div>
 
@@ -952,9 +952,18 @@ function gConnect(quiet){
   if(quiet){ q.set("prompt","none"); try{ sessionStorage.setItem("money_gquiet","1"); }catch(e){} }
   location.href="https://accounts.google.com/o/oauth2/v2/auth?"+q;
 }
+// A permanent calendar link (the user's own Google Apps Script, saved in the private profile) needs no Google sign-in on any device
+const calLink=()=>PROFILE.calUrl||null;
+const calReady=()=>!!calLink()||!!gToken();
 async function fetchMonth(m){
-  const tok=gToken(); if(!tok) throw {code:"auth"};
   const ny=m===12?YEAR+1:YEAR, nm=m===12?1:m+1;
+  if(calLink()){
+    const u=calLink(), q=`from=${encodeURIComponent(monthStart(YEAR,m))}&to=${encodeURIComponent(monthStart(ny,nm))}`;
+    const r=await fetch(u+(u.includes("?")?"&":"?")+q); if(!r.ok) throw {code:"http",status:r.status};
+    const j=await r.json(); if(!j||!Array.isArray(j.items)) throw {code:"http"};
+    return JSON.parse(JSON.stringify({events:j.items.map(e=>({status:e.status||"",summary:e.summary||"",start:e.start||{},end:e.end||{}})),at:Date.now()}));
+  }
+  const tok=gToken(); if(!tok) throw {code:"auth"};
   let items=[], page=null, guard=0;
   do{
     const q=new URLSearchParams({timeMin:monthStart(YEAR,m),timeMax:monthStart(ny,nm),singleEvents:"true",orderBy:"startTime",maxResults:"2500",timeZone:TZ,fields:"items(status,summary,start,end),nextPageToken"});
@@ -975,7 +984,7 @@ function fmtAt(ms){
 function applyCal(k){
   const c=calDocs[k], s=shifts[k]; if(!c||!Array.isArray(c.events)) return;
   if(s&&s.ok&&s.atMs>=c.at) return;
-  shifts[k]=Object.assign(classifyShifts(c.events),{at:fmtAt(c.at),atMs:c.at,needAuth:!gToken()});
+  shifts[k]=Object.assign(classifyShifts(c.events),{at:fmtAt(c.at),atMs:c.at,needAuth:!calReady()});
   addSatStreak(k);
   // next month's first Saturday may continue this month's streak
   const [y,m]=k.split("-").map(Number), nk=m===12?(y+1)+"-01":y+"-"+String(m+1).padStart(2,"0");
@@ -998,7 +1007,7 @@ function addSatStreak(k){
 function refreshMonth(m){
   if(calState==="none"||m<1||m>12) return;
   const k=key(m); calTried[k]=Date.now(); applyCal(k);
-  if(!gToken()){ shifts[k]=shifts[k]&&shifts[k].ok?Object.assign(shifts[k],{needAuth:true}):{needAuth:true}; return; }
+  if(!calReady()){ shifts[k]=shifts[k]&&shifts[k].ok?Object.assign(shifts[k],{needAuth:true}):{needAuth:true}; return; }
   if(!shifts[k]) shifts[k]={loading:true};
   fetchMonth(m).then(v=>{
     calDocs[k]=v; applyCal(k); rememberCalAccount();
@@ -1017,7 +1026,7 @@ function rememberCalAccount(){
 }
 // Google's calendar access lasts an hour: once the calendar was connected on this device, renew it on open without asking
 function autoReconnect(){
-  if(calState==="none"||gToken()||!navigator.onLine) return;
+  if(calState==="none"||calReady()||!navigator.onLine) return;
   try{
     // connected on this device before (an expired token is still stored) and not tried yet in this visit
     if(!(localStorage.getItem("money_ghint")||localStorage.getItem(GTOK))||sessionStorage.getItem("money_gauto")) return;
@@ -1031,7 +1040,7 @@ function loadShifts(){
 }
 function shManual(){
   if(calState==="none") return;
-  if(!gToken()){ gConnect(); return; }
+  if(!calReady()){ gConnect(); return; }
   $("incStatus").textContent="מרענן…"; refreshMonth(cur);
 }
 
@@ -1255,7 +1264,8 @@ function renderIncome(){
   $("inLegend").innerHTML=parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]}: <b class="num">${fmt(p[1])} ₪</b></span>`).join("");
   const nE=reg.length+cty.length, hE=reg.concat(cty).reduce((a,x)=>a+x.hrs,0);
   $("incSub").textContent=ok&&s.list.length?`${nE} משמרות · ${fmt2(hE)} שעות · ${RATE} ₪ לשעה, בשבת ${SAT_RATE} ₪${ems.length?` · EMS ${EMS_RATE} ₪ לשעה`:""}`:"";
-  $("incRefresh").textContent=gToken()?"רענון מהיומן":"חיבור ליומן Google";
+  $("incRefresh").textContent=calReady()?"רענון מהיומן":"חיבור ליומן Google";
+  $("calLinkBtn").textContent=calLink()?"קישור קבוע ליומן: מחובר ✓":"חיבור קבוע ליומן (בלי התחברות ל־Google)";
   $("incRefresh").hidden=calState==="none";
   if(calState==="none"){ st.textContent="היומן לא מחובר"; body.innerHTML=`<p class="muted small">החיבור ליומן Google עוד לא הוגדר באפליקציה.</p>`; return; }
   if(s&&s.needAuth&&!ok){ st.textContent="לא מחובר ליומן"; body.innerHTML=`<div class="sh-notice"><span>כדי לראות את המשמרות, צריך לחבר את היומן של Google. האפליקציה רק קוראת ממנו ולא משנה בו כלום.</span><button class="refresh" id="incAsk">חיבור ליומן Google</button></div>`; $("incAsk").addEventListener("click",gConnect); return; }
@@ -1353,6 +1363,15 @@ function exportXlsx(g){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
 }
 $("incRefresh").addEventListener("click",shManual);
+$("calLinkBtn").addEventListener("click",async()=>{
+  const v=await ask("הדבק כאן את הקישור של היומן (מתחיל ב־https://script.google.com)",calLink()||"","ריק = לבטל את הקישור הקבוע.",false);
+  if(v===null||!db) return;
+  const u=v.trim();
+  if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){ toast("זה לא נראה כמו הקישור הנכון. הוא צריך להתחיל ב־https://script.google.com"); return; }
+  const prof=JSON.parse(JSON.stringify(PROFILE)); if(u) prof.calUrl=u; else delete prof.calUrl;
+  Object.keys(calTried).forEach(k=>delete calTried[k]);
+  db.doc("settings/profile").set(prof).then(()=>toast(u?"היומן מחובר. המשמרות נטענות…":"הקישור הוסר")).catch(()=>toast("השמירה נכשלה"));
+});
 let view="out", moneyView="out"; try{ const sv=localStorage.getItem("view"); if(sv==="in"||sv==="patur") view=sv; const mv=localStorage.getItem("moneyView"); if(mv==="in") moneyView=mv; }catch(e){}
 if(view!=="patur") moneyView=view;
 // two sections: income & fixed expenses (month bar + totals), or osek patur on its own screen
@@ -1421,6 +1440,7 @@ function cloudDb(fs,uid){
 }
 
 function applyProfile(v){
+  if(((v||{}).calUrl||null)!==(PROFILE.calUrl||null)){ Object.keys(calTried).forEach(k=>delete calTried[k]); shLoadedFor=null; }
   PROFILE=Object.assign({payments:[],yearly:[],rate:0,satRate:0,prov:[],extra:null,text:{}},v||{});
   P=PROFILE.payments||[]; YEARLY=PROFILE.yearly||[]; RATE=PROFILE.rate||0; SAT_RATE=PROFILE.satRate||0; EMS_RATE=PROFILE.emsRate||50; RT_RATE=PROFILE.rtRate||35;
   const COLORS=[["var(--car)","var(--car-bg)"],["var(--gov)","var(--gov-bg)"]];
