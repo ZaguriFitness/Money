@@ -901,7 +901,7 @@ function classifyShifts(events){
   (events||[]).forEach(e=>{
     if(!e||e.status==="cancelled") return;
     const t=(e.summary||"").trim();
-    const isR=/רתחות/.test(t), isE=!isR&&/(^|[^A-Za-z])EMS([^A-Za-z]|$)/i.test(t);
+    const isR=/חצים/.test(t), isE=!isR&&/(^|[^A-Za-z])EMS([^A-Za-z]|$)/i.test(t);
     if(t.startsWith("אימון")&&!isE&&!isR){
       if(e.start&&e.start.dateTime){
         const src=srcList(), hit=src.find(x=>new RegExp("[_\\s-]"+x.name+"(?![\\u0590-\\u05FF])").test(t)), tag=hit?hit.id:null;
@@ -1255,7 +1255,7 @@ function renderIncome(){
   const reg=ok?s.list.filter(x=>!x.isC&&!x.isE&&!x.isR):[], cty=ok?s.list.filter(x=>x.isC):[], ems=ok?s.list.filter(x=>x.isE):[], rt=ok?s.list.filter(x=>x.isR):[];
   const pay=l=>Math.round(l.reduce((a,x)=>a+x.pay,0)*100)/100, rp=pay(reg), cp=pay(cty), ep=pay(ems), tp=pay(rt);
   // split bar + legend (same look as expenses)
-  const parts=manual?[["משכורת בפועל",inc.hiit,"var(--accent)"]]:[["משמרות HIIT",rp,"var(--accent)"],["משמרות קנטרי",cp,"var(--save)"],["EMS",ep,"var(--ems)"],["רתחות",tp,"var(--rt)"]];
+  const parts=manual?[["משכורת בפועל",inc.hiit,"var(--accent)"]]:[["משמרות HIIT",rp,"var(--accent)"],["משמרות קנטרי",cp,"var(--save)"],["EMS",ep,"var(--ems)"],["חצים",tp,"var(--rt)"]];
   PROV.forEach(p=>parts.push([p.name,provDueFor(p,cur)||0,p.color]));
   parts.push(["אימונים אישיים",ownTotal(cur),"var(--warn)"]);
   parts.push(["נוסף",biz,"var(--gov)"]);
@@ -1278,7 +1278,7 @@ function renderIncome(){
   st.textContent="עודכן מהיומן ב־"+s.at+(s.stale?" · לא התעדכן עכשיו":"")+(s.needAuth?" · לעדכון לוחצים על הכפתור":"");
   const now=new Date();
   const rowOf=x=>{
-    const fut=x.s>now, type=x.isR?"רתחות":x.isE?"EMS":x.isC?"קנטרי":"HIIT";
+    const fut=x.s>now, type=x.isR?"חצים":x.isE?"EMS":x.isC?"קנטרי":"HIIT";
     const extras=[x.bonus?`+ ${fmt2(x.bonus)} ₪ תוספת`:"",x.oc?`+ ${fmt2(x.oc)} ₪ פתיחה וסגירה`:"",x.streak?`+ ${fmt2(x.streak)} ₪ שבת ברצף`:""].filter(Boolean);
     return `<div class="row inc-row"><div class="day">${dnum.format(x.s)}<small>${dShort.format(x.s)}</small></div>
       <div class="what"><b>${x.isE?"עבודה":"משמרת"}</b><span class="chip ${x.isR?"c-rt":x.isE?"c-ems":x.isC?"c-cty":"c-home"}">${type}</span>${x.sat?'<span class="chip c-sat">שבת</span>':""}<span class="chip ${fut?"c-fut":"c-done"}">${fut?"מתוכננת":"עבדתי"}</span>
@@ -1293,9 +1293,9 @@ function renderIncome(){
     const open=!!grpOpen[cls];
     return `<div class="lg ${cls}"><button type="button" class="lg-h grp-toggle" data-g="${cls}" aria-expanded="${open}"><span class="caret" aria-hidden="true">${open?"▾":"‹"}</span><b>${title}</b><span class="small muted">${list.length===1?"משמרת אחת":list.length+" משמרות"} · ${fmt2(h)} שעות</span><span class="lg-sum num">${fmt2(sum)} ₪</span></button><div class="grp-body"${open?"":" hidden"}>${list.map(rowOf).join("")}</div>${note?`<button type="button" class="net-btn" data-g="${cls}" aria-expanded="${!!netOpen[cls]}">${netOpen[cls]?"▾":"‹"} ברוטו ונטו</button><div class="net-note"${netOpen[cls]?"":" hidden"}>${note}</div>`:""}<button type="button" class="xl-btn" data-g="${cls}">קובץ אקסל של ${title} ל${MONTHS[cur-1]}</button></div>`;
   };
-  xlGroups={"lg-reg":["משמרות HIIT",reg],"lg-cty":["משמרות קנטרי",cty],"lg-ems":["EMS",ems],"lg-rt":["רתחות",rt]};
+  xlGroups={"lg-reg":["משמרות HIIT",reg],"lg-cty":["משמרות קנטרי",cty],"lg-ems":["EMS",ems],"lg-rt":["חצים",rt]};
   loadXlsx();
-  const rows=grp("משמרות HIIT",reg,rp,"lg-reg")+grp("משמרות קנטרי",cty,cp,"lg-cty")+grp("EMS",ems,ep,"lg-ems")+grp("רתחות",rt,tp,"lg-rt",rtNet(tp));
+  const rows=grp("משמרות HIIT",reg,rp,"lg-reg")+grp("משמרות קנטרי",cty,cp,"lg-cty")+grp("EMS",ems,ep,"lg-ems")+grp("חצים",rt,tp,"lg-rt",rtNet(tp));
   const notes=s.flags.map(f=>`<div class="sh-notice" style="background:var(--warn-bg);color:var(--warn)">${esc(f)}</div>`).join("");
   body.innerHTML=(rows||`<p class="muted small">אין משמרות ביומן בחודש הזה.</p>`)+notes
     +(manual&&rows?`<p class="small muted">בחודש הזה רשמת משכורת בפועל, אז היא נספרת בסיכום במקום המשמרות.</p>`:"");
@@ -1355,7 +1355,7 @@ function exportXlsx(g){
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,MONTHS[cur-1]);
   // plain Latin file name: some browsers drop a Hebrew one and save "download"
-  const name=`${{"lg-reg":"HIIT","lg-cty":"Country","lg-ems":"EMS","lg-rt":"Ratahot"}[g]}-${YEAR}-${String(cur).padStart(2,"0")}.xlsx`;
+  const name=`${{"lg-reg":"HIIT","lg-cty":"Country","lg-ems":"EMS","lg-rt":"Hitzim"}[g]}-${YEAR}-${String(cur).padStart(2,"0")}.xlsx`;
   const blob=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const file=new File([blob],name,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){ navigator.share({files:[file],title:name}).catch(()=>{}); return; }
