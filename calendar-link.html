@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>קישור קבוע ליומן</title>
+<style>
+:root{--bg:#F6F8F7;--fg:#13201C;--mut:#5B6B66;--card:#fff;--line:#D9E2DF;--acc:#1E8C74}
+@media (prefers-color-scheme:dark){:root{--bg:#111816;--fg:#E8EFEC;--mut:#9AAAA5;--card:#18211E;--line:#2A3632;--acc:#5FC4A6}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:0 0 4px} p.sub{color:var(--mut);margin:0 0 20px}
+ol{padding:0;margin:0;list-style:none;counter-reset:s}
+li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 16px;margin-bottom:12px;position:relative;padding-right:52px}
+li::before{content:counter(s);position:absolute;right:14px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--bg);font-weight:700;display:grid;place-items:center}
+b{font-weight:700} a{color:var(--acc)}
+pre{direction:ltr;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;white-space:pre;max-height:180px}
+button{font:inherit;font-weight:700;background:var(--acc);color:var(--bg);border:0;border-radius:999px;padding:10px 22px;margin-top:8px;cursor:pointer}
+.note{color:var(--mut);font-size:15px}
+</style></head><body><main>
+<h1>קישור קבוע ליומן</h1>
+<p class="sub">עושים את זה פעם אחת, עדיף במחשב. אחרי זה MyMoney קורא את היומן בכל מכשיר, בלי להתחבר ל־Google.</p>
+<ol>
+<li>פותחים את <a href="https://script.new" target="_blank" rel="noopener"><b>script.new</b></a> כשמחוברים לחשבון <b>zagurishalev</b>. נפתח דף עם קצת קוד באנגלית.</li>
+<li>לוחצים על הכפתור כאן, ואז בדף ההוא מוחקים את כל מה שכתוב ומדביקים במקומו (Ctrl+A ואז Ctrl+V).
+<pre id="code">function doGet(e) {
+  var from = new Date(e.parameter.from), to = new Date(e.parameter.to);
+  var items = CalendarApp.getDefaultCalendar().getEvents(from, to).map(function (ev) {
+    var all = ev.isAllDayEvent();
+    var d = function (t) { return all ? { date: Utilities.formatDate(t, "Asia/Jerusalem", "yyyy-MM-dd") } : { dateTime: t.toISOString() }; };
+    return { status: "confirmed", summary: ev.getTitle(), start: d(ev.getStartTime()), end: d(ev.getEndTime()) };
+  });
+  return ContentService.createTextOutput(JSON.stringify({ items: items })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+<button id="copy">העתקת הקוד</button></li>
+<li>למעלה מימין לוחצים על <b>Deploy</b> ואז <b>New deployment</b>.</li>
+<li>ליד "Select type" לוחצים על גלגל השיניים ובוחרים <b>Web app</b>.</li>
+<li>ב־"Who has access" בוחרים <b>Anyone</b>, ולוחצים <b>Deploy</b>.</li>
+<li>Google יבקש אישור: <b>Authorize access</b> ← בוחרים את החשבון ← <b>Advanced</b> ← <b>Go to … (unsafe)</b> ← <b>Allow</b>.<br><span class="note">זה נראה מפחיד, אבל זה הקוד שלך, בחשבון שלך. הוא רק קורא את היומן.</span></li>
+<li>מופיע <b>Web app URL</b> שמתחיל ב־https://script.google.com. לוחצים <b>Copy</b>.</li>
+<li>ב־MyMoney לוחצים <b>"חיבור קבוע ליומן"</b>, מדביקים את הקישור ולוחצים <b>שמירה</b>. סיימת.</li>
+</ol>
+<p class="note">את הקישור הזה לא שולחים לאף אחד: מי שיש לו אותו יכול לראות את היומן שלך.</p>
+</main>
+<script>
+document.getElementById("copy").onclick=async e=>{const t=document.getElementById("code").textContent;try{await navigator.clipboard.writeText(t);e.target.textContent="הועתק ✓"}catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById("code"));getSelection().removeAllRanges();getSelection().addRange(r);e.target.textContent="סמן והעתק"}};
+</script></body></html>
