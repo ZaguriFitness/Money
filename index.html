@@ -259,6 +259,7 @@ button.kpi-link[aria-selected="true"]{border-color:var(--accent);background:var(
 .typ-edit{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}
 .facts dt{color:var(--muted)} .facts dd{margin:0}
+.how{border-top:1px dashed var(--line);padding-top:8px;font-size:14px}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how ol{margin:8px 0 0;padding-inline-start:20px;line-height:1.7}.how a{color:var(--accent)}
 .card .tip{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
 
 /* totals strip */
@@ -757,6 +758,12 @@ $("prevM").addEventListener("click",()=>{if(cur>1){cur--;renderAll();}});
 $("nextM").addEventListener("click",()=>{if(cur<12){cur++;renderAll();}});
 
 /* ---------- payments cards ---------- */
+// where to see every arnona bill and payment (Kiryat Bialik)
+const ARNONA_HOW=`<details class="how"><summary>איפה רואים את כל חשבונות הארנונה</summary><ol>
+<li>נכנסים לאתר <a href="https://www.qbialik.org.il" target="_blank" rel="noopener">עיריית קריית ביאליק</a>.</li>
+<li>פותחים את התפריט ובוחרים <b>אזור אישי</b>.</li>
+<li>מתחברים (תעודת זהות וקוד שמגיע בהודעה).</li>
+<li>לוחצים <b>תשלומים</b>: שם רואים כמה הארנונה, מה שולם עד היום ומה עוד פתוח.</li></ol></details>`;
 function renderPayments(){
   const monthlyEq={home:0,car:0,gov:0,save:0};
   P.forEach(p=>monthlyEq[p.cat]+=p.typ/p.every);
@@ -769,7 +776,7 @@ function renderPayments(){
     wrap.innerHTML=`<div class="group-h"><h2>${title}</h2><span class="small muted">${sub}</span></div><div class="cards"></div>`;
     const cards=wrap.querySelector(".cards");
     items.forEach(p=>{cards.insertAdjacentHTML("beforeend",`<article class="card"><div class="top"><h3>${p.name}</h3><button type="button" class="big typ-edit" data-k="${p.k}" aria-label="לשנות את הסכום הרגיל של ${p.name}">~${fmt(p.typ)} ₪ ✎</button></div>
-      <dl class="facts"><dt>מתי</dt><dd>${p.day?"ב־"+p.day+(p.dayTo?"–"+p.dayTo:"")+" לחודש":"אין תאריך קבוע"}</dd><dt>כל כמה</dt><dd>${p.freq}</dd><dt>על מה</dt><dd>${p.covers}</dd>${p.actual?`<dt>בפועל</dt><dd>${p.actual}</dd>`:""}</dl>${p.tip?`<p class="tip">${p.tip}</p>`:""}</article>`);});
+      <dl class="facts"><dt>מתי</dt><dd>${p.day?"ב־"+p.day+(p.dayTo?"–"+p.dayTo:"")+" לחודש":"אין תאריך קבוע"}</dd><dt>כל כמה</dt><dd>${p.freq}</dd><dt>על מה</dt><dd>${p.covers}</dd>${p.actual?`<dt>בפועל</dt><dd>${p.actual}</dd>`:""}</dl>${p.tip?`<p class="tip">${p.tip}</p>`:""}${/ארנונה/.test(p.name)?ARNONA_HOW:""}</article>`);});
     yr.forEach(y=>{cards.insertAdjacentHTML("beforeend",`<article class="card"><div class="top"><h3>${y.name}</h3><span class="big">${fmt(y.amt/12)} ₪</span></div>
       <dl class="facts"><dt>כל כמה</dt><dd>כל חודש</dd><dt>בפועל</dt><dd>${fmt(y.amt)} ₪, ${y.when}</dd></dl><p class="tip">${y.tip}</p></article>`);});
     G.appendChild(wrap);
