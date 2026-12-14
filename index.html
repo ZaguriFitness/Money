@@ -274,6 +274,8 @@ table.grid{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-
 .grid th,.grid td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
 .grid th{font-weight:600;color:var(--muted);font-size:12px}
 .grid th.rowh{text-align:right;padding-inline-start:12px;color:var(--ink);font-size:13px;white-space:nowrap}
+.grid th.rowh .rdates{display:block;font-weight:400;font-size:11px;color:var(--muted);margin-top:1px}
+.grid td .cnote{display:block;font-size:10px;line-height:1.2;white-space:normal;max-width:64px;margin:0 auto}
 .grid td button{font:inherit;width:100%;border:0;border-radius:6px;padding:5px 2px;cursor:pointer}
 .grid th .mlink{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;cursor:pointer;padding:2px 4px;border-radius:6px;text-decoration:underline dotted;text-underline-offset:3px}
 .grid th .mlink:hover{color:var(--accent)}
@@ -544,7 +546,6 @@ a.task:hover{border-color:var(--accent)}
     </div>
 
     <div class="view" id="viewOut" role="tabpanel" aria-labelledby="kOutBtn">
-    <p class="muted">כל התשלומים הקבועים, ההכנסות והכללים של עוסק פטור, במקום אחד.</p>
   <nav class="tabs" role="tablist" aria-label="חלקי העמוד">
     <button role="tab" id="t-month" data-tab="month" aria-selected="true">החודש</button>
     <button role="tab" id="t-payments" data-tab="payments" aria-selected="false">כל התשלומים</button>
@@ -574,10 +575,9 @@ a.task:hover{border-color:var(--accent)}
 
   <!-- ============ YEAR ============ -->
   <section class="panel" id="p-year" role="tabpanel" aria-labelledby="t-year" hidden>
-    <div class="group-h"><h2>2026, חודש אחרי חודש</h2>
+    <div class="group-h"><h2>2026</h2>
       <div class="legend"><span><i style="background:var(--ok-bg);border:1px solid var(--ok)"></i>שולם</span><span><i style="background:var(--warn-bg);border:1px solid var(--warn)"></i>עוד לא שולם</span><span><i style="background:var(--bad-bg);border:1px solid var(--bad)"></i>לא ברור</span></div>
     </div>
-    <p class="small muted"><b>לחיצה אחת</b> על משבצת מחליפה את הסטטוס: שולם → עוד לא שולם → לא ברור. <b>שתי לחיצות</b> פותחות אותה לשינוי הסכום (Enter לשמירה, Esc לביטול). לחיצה על שם החודש למעלה פותחת אותו.</p>
     <div class="scroll"><table class="grid" id="yearGrid"></table></div>
 
     <div class="box">
@@ -714,7 +714,7 @@ function renderMonth(){
   rows.forEach(r=>{
     const el=document.createElement("div"); el.className="row pay-row";
     const dd=(a,b)=>a?(b?`<span class="dr">${a}–${b}</span>`:a):"—";
-    el.innerHTML=`<div class="days"><button type="button" class="day day-edit charge" data-f="day" aria-label="תאריך החיוב של ${r.p.name}">${dd(r.p.day,r.p.dayTo)}<small>חיוב</small></button><button type="button" class="day day-edit tx" data-f="tx" aria-label="תאריך העסקה של ${r.p.name}">${dd(r.p.txDay,r.p.txDayTo)}<small>עסקה</small></button></div>
+    el.innerHTML=`<div class="days"><button type="button" class="day day-edit charge" data-f="day" aria-label="תאריך החיוב של ${r.p.name}">${dd(r.p.day,r.p.dayTo)}<small>חיוב</small></button><button type="button" class="day day-edit tx" data-f="tx" aria-label="תאריך העסקה של ${r.p.name}">${r.p.txDate?`<span class="dr">${esc(r.p.txDate.split(".").slice(0,2).join("."))}</span>`:dd(r.p.txDay,r.p.txDayTo)}<small>עסקה</small></button></div>
       <div class="what"><b>${r.p.name}</b>${r.p.day?` <span class="when-d">(${r.p.day}${r.p.dayTo?"–"+r.p.dayTo:""}.${cur})</span>`:""}<span class="chip ${CAT[r.p.cat].cls}">${CAT[r.p.cat].name}</span><div class="meta">${r.p.covers}</div>
         ${r.log&&r.log.length?`<div class="meta loglist">${r.log.map((x,i)=>`<span class="logitem"><span class="num${x.a<0?" neg":""}">${x.a<0?"−":""}${fmtExact(Math.abs(x.a))} ₪${x.d?` ב־${Number(x.d.slice(8,10))}.${Number(x.d.slice(5,7))}`:""}</span><button type="button" class="logdel" data-i="${i}" aria-label="להסיר ${fmtExact(x.a)} ₪">×</button></span>`).join('<span class="logplus">+</span>')}</div>`:""}
         <form class="addform" hidden><input class="addin" type="number" inputmode="decimal" step="any" placeholder="כמה להוסיף?" aria-label="סכום להוספה ל${r.p.name}"><input class="adddate" type="date" aria-label="תאריך"><button type="submit" class="addok">הוספה</button><button type="button" class="addno">ביטול</button></form></div>
@@ -764,6 +764,12 @@ const ARNONA_HOW=`<details class="how"><summary>איפה רואים את כל ח
 <li>פותחים את התפריט ובוחרים <b>אזור אישי</b>.</li>
 <li>מתחברים עם הפרטים שלך.</li>
 <li>לוחצים <b>תשלומים</b>: שם רואים כמה הארנונה, מה שולם עד היום ומה עוד פתוח.</li></ol></details>`;
+// like the bank: charge date and transaction date. A transaction day after the charge day was in the month before.
+function whenTxt(p,sep=" · "){
+  const ch=p.day?`חיוב ${p.day}${p.dayTo?"–"+p.dayTo:""} לחודש`:"";
+  const tx=p.txDate?`עסקה ${esc(p.txDate)}, בתשלומים`:p.txDay?`עסקה ${p.txDay}${p.txDayTo?"–"+p.txDayTo:""} ${p.day&&p.txDay>p.day?"בחודש הקודם":"לחודש"}`:"";
+  return [ch,tx].filter(Boolean).join(sep);
+}
 function renderPayments(){
   const monthlyEq={home:0,car:0,gov:0,save:0};
   P.forEach(p=>monthlyEq[p.cat]+=p.typ/p.every);
@@ -776,7 +782,7 @@ function renderPayments(){
     wrap.innerHTML=`<div class="group-h"><h2>${title}</h2><span class="small muted">${sub}</span></div><div class="cards"></div>`;
     const cards=wrap.querySelector(".cards");
     items.forEach(p=>{cards.insertAdjacentHTML("beforeend",`<article class="card"><div class="top"><h3>${p.name}</h3><button type="button" class="big typ-edit" data-k="${p.k}" aria-label="לשנות את הסכום הרגיל של ${p.name}">~${fmt(p.typ)} ₪ ✎</button></div>
-      <dl class="facts"><dt>מתי</dt><dd>${p.day?"ב־"+p.day+(p.dayTo?"–"+p.dayTo:"")+" לחודש":"אין תאריך קבוע"}</dd><dt>כל כמה</dt><dd>${p.freq}</dd><dt>על מה</dt><dd>${p.covers}</dd>${p.actual?`<dt>בפועל</dt><dd>${p.actual}</dd>`:""}</dl>${p.tip?`<p class="tip">${p.tip}</p>`:""}${/ארנונה/.test(p.name)?ARNONA_HOW:""}</article>`);});
+      <dl class="facts"><dt>מתי</dt><dd>${whenTxt(p)||"אין תאריך קבוע"}</dd><dt>כל כמה</dt><dd>${p.freq}</dd><dt>על מה</dt><dd>${p.covers}</dd>${p.actual?`<dt>בפועל</dt><dd>${p.actual}</dd>`:""}</dl>${p.tip?`<p class="tip">${p.tip}</p>`:""}${/ארנונה/.test(p.name)?ARNONA_HOW:""}</article>`);});
     yr.forEach(y=>{cards.insertAdjacentHTML("beforeend",`<article class="card"><div class="top"><h3>${y.name}</h3><span class="big">${fmt(y.amt/12)} ₪</span></div>
       <dl class="facts"><dt>כל כמה</dt><dd>כל חודש</dd><dt>בפועל</dt><dd>${fmt(y.amt)} ₪, ${y.when}</dd></dl><p class="tip">${y.tip}</p></article>`);});
     G.appendChild(wrap);
@@ -799,37 +805,32 @@ function savePayment(k,patch){
 // f: "day" = the charge date (when the bank takes it), "tx" = the transaction date (when the payment was made)
 async function editDay(p,f){
   const A=f==="tx"?"txDay":"day", B=f==="tx"?"txDayTo":"dayTo";
-  const now=p[A]?(p[B]?p[A]+"-"+p[B]:String(p[A])):"";
+  const now=f==="tx"&&p.txDate?p.txDate:p[A]?(p[B]?p[A]+"-"+p[B]:String(p[A])):"";
   const q=f==="tx"?`באיזה יום בחודש נעשית העסקה של ${p.name}?`:`באיזה יום בחודש יורד החיוב של ${p.name}?`;
-  const v=await ask(q,now,"מספר, למשל 2. אם זה בערך, טווח, למשל 13-15. ריק = בלי תאריך.",false);
+  const v=await ask(q,now,f==="tx"?"יום בחודש, למשל 28. אם זו עסקה אחת בתשלומים, התאריך המלא, למשל 10.8.26. ריק = בלי תאריך.":"מספר, למשל 2. אם זה בערך, טווח, למשל 13-15. ריק = בלי תאריך.",false);
   if(v===null) return;
-  if(!v.trim()){ savePayment(p.k,{[A]:null,[B]:null}); return; }
+  const X=f==="tx"?{txDate:null}:{};
+  if(!v.trim()){ savePayment(p.k,Object.assign({[A]:null,[B]:null},X)); return; }
   const t=v.trim().replace(/[–—]/g,"-");
+  if(f==="tx"&&/^\d{1,2}[./]\d{1,2}([./]\d{2,4})?$/.test(t)){ savePayment(p.k,{txDate:t.replace(/\//g,"."),txDay:null,txDayTo:null}); return; }
   const m=t.match(/^(\d{1,2})(?:\s*-\s*(\d{1,2}))?$/);
   const a=m&&Number(m[1]), b=m&&m[2]?Number(m[2]):null;
   if(!m||a<1||a>31||(b&&(b<1||b>31||b<=a))){ toast("לא הבנתי. כותבים מספר בין 1 ל־31, או טווח כמו 13-15."); return; }
-  savePayment(p.k,{[A]:a,[B]:b});
+  savePayment(p.k,Object.assign({[A]:a,[B]:b},X));
 }
 /* ---------- year grid ---------- */
 let yearDirty=false, clickTimer=null, clickBtn=null;
-function editCell(b){
-  const m=Number(b.dataset.m), k=b.dataset.k, p=P.find(x=>x.k===k);
+// double tap on a month: change the amount, or write a note instead (e.g. "שכיר (חדר כושר)")
+async function editCell(b){
+  const m=Number(b.dataset.m), k=b.dataset.k, p=P.find(x=>x.k===k); if(!p) return;
   const it=(getM(m).items||{})[k]||{};
-  const inp=document.createElement("input");
-  inp.className="gamt s-"+(it.s||"none"); inp.type="number"; inp.inputMode="decimal"; inp.step="any";
-  inp.value=typeof it.a==="number"?it.a:""; inp.placeholder="~"+p.typ;
-  inp.setAttribute("aria-label","סכום "+p.name+" "+MONTHS[m-1]);
-  let cancelled=false;
-  inp.addEventListener("keydown",e=>{
-    if(e.key==="Enter"){e.preventDefault();inp.blur();}
-    if(e.key==="Escape"){cancelled=true;inp.blur();}
-  });
-  inp.addEventListener("blur",()=>{
-    const v=inp.value.trim(), nv=v===""?null:Number(v), old=typeof it.a==="number"?it.a:null;
-    if(!cancelled && nv!==old && !(v!=="" && isNaN(nv))){ setItem(m,k,{a:nv,log:null}); }
-    yearDirty=true;
-  });
-  b.replaceWith(inp); inp.focus(); inp.select();
+  const now=it.n?it.n:typeof it.a==="number"?String(it.a):"";
+  const v=await ask(`${p.name} · ${MONTHS[m-1]}`,now,"סכום, או מילים (למשל: שכיר). ריק = למחוק.",false);
+  if(v===null) return;
+  const t=v.trim(), n=Number(t.replace(",","."));
+  if(!t) setItem(m,k,{a:null,n:null,log:null});
+  else if(!isNaN(n)) setItem(m,k,{a:n,n:null,log:null});
+  else setItem(m,k,{n:t,a:null,log:null});
 }
 $("yearGrid").addEventListener("focusout",()=>setTimeout(()=>{
   const a=document.activeElement; if(yearDirty && !(a && a.classList && a.classList.contains("gamt"))){yearDirty=false;renderYear();}
@@ -842,11 +843,12 @@ function renderYear(){
   let lastCat=null;
   P.forEach(p=>{
     if(p.cat!==lastCat){ lastCat=p.cat; h+=`<tr class="sec"><th class="rowh sec-h ${CAT[p.cat].cls}" colspan="13">${p.cat==="save"?"חסכונות":"שוטף"}</th></tr>`; }
-    h+=`<tr><th class="rowh">${p.name}</th>`;
+    const wt=whenTxt(p,"<br>");
+    h+=`<tr><th class="rowh">${p.name}${wt?`<small class="rdates">${wt}</small>`:""}</th>`;
     for(let m=1;m<=12;m++){
       const it=(getM(m).items||{})[p.k]||{}; const s=it.s||"none";
       if(!appliesIn(p,m)||it.skip){h+=`<td></td>`;continue;}
-      h+=`<td><button class="s-${s}" data-m="${m}" data-k="${p.k}" data-s="${s}" aria-label="${p.name} ${MONTHS[m-1]}: ${SLABEL[s]}">${typeof it.a==="number"?fmtExact(it.a):"·"}</button></td>`;
+      h+=`<td><button class="s-${s}" data-m="${m}" data-k="${p.k}" data-s="${s}" aria-label="${p.name} ${MONTHS[m-1]}: ${SLABEL[s]}${it.n?", "+esc(it.n):""}">${typeof it.a==="number"?fmtExact(it.a):""}${it.n?`<span class="cnote">${esc(it.n)}</span>`:typeof it.a==="number"?"":"·"}</button></td>`;
     }
     h+=`</tr>`;
   });
@@ -1407,6 +1409,7 @@ function setItem(m,k,patch){
   md.items=md.items||{}; const it=Object.assign({},md.items[k]||{},patch);
   if(it.a===null) delete it.a;
   if(it.log===null) delete it.log;
+  if(it.n===null) delete it.n;
   md.items[k]=it; data[kk]=md; renderAll();
   write(kk,md);
 }
@@ -1461,6 +1464,10 @@ function applyProfile(v){
 }
 // one-time changes the user asked for, applied once to the account (a later edit in the app wins)
 const PROFILE_FIXES={
+  dates1:v=>(v.payments||[]).map(p=>{
+    const D=[[/חשמל/,2,28],[/אינטרנט/,2,22],[/מים/,2,15],[/claude|קלוד/i,13,9],[/ועד/,2,null,"10.8.26"]].find(d=>d[0].test(p.name));
+    return D?Object.assign({},p,{day:D[1],dayTo:null,txDay:D[2],txDayTo:null,txDate:D[3]||null}):p;
+  }),
   elec150:v=>(v.payments||[]).map(p=>p.k==="elec"?Object.assign({},p,{typ:150,tip:"קבוע: 150 ₪ בחודש."}):p),
   net148:v=>(v.payments||[]).map(p=>p.k==="net"?Object.assign({},p,{typ:148,tip:"מדצמבר 2026: 148 ₪ (עד נובמבר 128)."}):p),
   fuel2x:v=>(v.payments||[]).map(p=>p.k==="fuel"?Object.assign({},p,{typ:560,freq:"בערך פעמיים בחודש",covers:"כ־2 תדלוקים בחודש, כ־280 ₪ כל אחד",tip:"בכל תדלוק לוחצים + ורושמים את הסכום. חלק מהדלק אפשר לרשום כהוצאה מוכרת של העסק."}):p)
@@ -1601,7 +1608,7 @@ const AUTH_ERR={
 // a small edit window with the current value already in the field, edited like any text box
 function ask(title,value,hint,numeric=true){
   return new Promise(done=>{
-    openModal(`<form class="mform" id="askForm"><label>${esc(title)}<input id="askIn" type="text" ${numeric?'inputmode="decimal"':''} dir="ltr" autocomplete="off" value="${esc(value??"")}"></label>${hint?`<p class="small muted">${esc(hint)}</p>`:""}<div class="macts"><button class="addbtn" type="submit">שמירה</button><button class="refresh" type="button" id="askNo">ביטול</button></div></form>`);
+    openModal(`<form class="mform" id="askForm"><label>${esc(title)}<input id="askIn" type="text" ${numeric?'inputmode="decimal"':''} dir="${numeric?"ltr":"auto"}" autocomplete="off" value="${esc(value??"")}"></label>${hint?`<p class="small muted">${esc(hint)}</p>`:""}<div class="macts"><button class="addbtn" type="submit">שמירה</button><button class="refresh" type="button" id="askNo">ביטול</button></div></form>`);
     const inp=$("askIn"); try{ inp.setSelectionRange(inp.value.length,inp.value.length); }catch(e){}
     let fin=false; const end=v=>{ if(fin) return; fin=true; closeModal(); done(v); };
     $("askForm").addEventListener("submit",e=>{ e.preventDefault(); end(inp.value); });
