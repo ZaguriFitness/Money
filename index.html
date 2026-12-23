@@ -63,6 +63,9 @@ section.panel{display:flex;flex-direction:column;gap:16px}
 .kpi .lbl{font-size:13px;color:var(--muted)}
 .kpi .val{font-family:var(--f-display);font-size:26px;font-variant-numeric:tabular-nums;line-height:1.2}
 .kpi .sub{font-size:13px;color:var(--muted)}
+.kpi .val .tag,.kpi .val2 .tag{font-family:var(--f-body,inherit);font-size:12px;color:var(--muted);font-weight:400;margin-inline-start:4px}
+.kpi .val2{font-family:var(--f-display);font-size:19px;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
+.netbox .kv .v.neg{color:var(--bad)}
 .kpi.left .val{color:var(--accent)}
 .kpi.left .val.neg{color:var(--bad)}
 button.kpi-link{font:inherit;color:inherit;text-align:right;cursor:pointer}
@@ -384,12 +387,13 @@ a.task:hover{border-color:var(--accent)}
     </div>
 
     <div class="kpis" id="kpiRow" role="tablist" aria-label="הכנסות או הוצאות קבועות">
-      <button class="kpi kpi-link" id="kInBtn" role="tab" aria-selected="false" aria-controls="viewIn"><span class="lbl">הכנסות</span><span class="val" id="kIn">—</span><span class="sub" id="kInSub">משכורת + עסק</span></button>
+      <button class="kpi kpi-link" id="kInBtn" role="tab" aria-selected="false" aria-controls="viewIn"><span class="lbl">הכנסות</span><span class="val" id="kIn">—</span><span class="val2" id="kInNet"></span><span class="sub" id="kInSub">משכורת + עסק</span></button>
       <button class="kpi kpi-link" id="kOutBtn" role="tab" aria-selected="true" aria-controls="viewOut"><span class="lbl">הוצאות קבועות</span><span class="val" id="kOut">—</span><span class="sub" id="kOutSub"></span></button>
       <div class="kpi left"><span class="lbl">רווח / הפסד</span><span class="val" id="kLeft">—</span><span class="sub" id="kLeftSub">הכנסות פחות הוצאות קבועות</span></div>
     </div>
 
     <div class="view" id="viewIn" role="tabpanel" aria-labelledby="kInBtn" hidden>
+      <div class="box netbox" id="netBox" hidden></div>
       <div class="box">
         <div class="split" id="inSplit" aria-hidden="true"></div>
         <div class="legend" id="inLegend"></div>
@@ -697,13 +701,19 @@ function renderMonth(){
   $("kOut").textContent=fmt(out)+" ₪";
   const paid=rows.filter(r=>r.s==="paid").length;
   $("kOutSub").textContent=paid+" מתוך "+rows.length+" שולמו";
-  $("kIn").textContent=hasInc? fmt(totIn)+" ₪" : "לא רשום";
+  const rtSal=shS&&shS.ok?shS.list.filter(x=>x.isR).reduce((a,x)=>a+x.pay,0):0;
+  const NE=netEst(rtSal,Math.max(0,totIn-rtSal)); lastNet=NE;
+  $("kIn").innerHTML=hasInc? fmt(totIn)+' ₪<span class="tag">ברוטו</span>' : "לא רשום";
+  const nb=$("netBox"); nb.hidden=!hasInc;
+  if(hasInc){ const row=(l,v,neg)=>`<span>${l}</span><span class="v${neg?" neg":""}">${neg&&v?"−":""}${fmt(v)} ₪</span>`;
+    nb.innerHTML=`<h3>ברוטו ונטו</h3><div class="kv">${row("ברוטו (כל מה שנכנס)",NE.gross)}${row("ביטוח לאומי ובריאות",NE.bl,1)}${row("מס הכנסה",NE.tax,1)}${NE.pen?row("פנסיה מהמשכורת (נשארת שלך)",NE.pen,1):""}<span><b>נטו, בערך</b></span><span class="v"><b>${fmt(NE.net)} ₪</b></span></div>`; }
+  $("kInNet").innerHTML=hasInc? fmt(NE.net)+' ₪<span class="tag">נטו, בערך</span>' : "";
   $("kInSub").textContent=hasInc? (manual?"משכורת "+fmt(inc.hiit):"משמרות "+fmt(shTot||0))+(pv?" · "+PROV.map(p=>p.name).join("/")+" "+fmt(pv):"")+(own?" · אישיים "+fmt(own):"")+(more?" · נוסף "+fmt(more):"") : (shS&&shS.loading?"טוען משמרות מהיומן…":"אפשר למלא למטה");
   renderIncome();
-  const net=totIn-out;
+  const net=(hasInc?NE.net:totIn)-out;
   $("kLeft").textContent=hasInc? (net<0?"−":"")+fmt(Math.abs(net))+" ₪" : "—";
   $("kLeft").classList.toggle("neg",hasInc&&net<0);
-  $("kLeftSub").textContent=!hasInc?"הכנסות פחות הוצאות קבועות":net<0?"הפסד: יצא יותר משנכנס":"רווח: נשאר לך אחרי ההוצאות הקבועות";
+  $("kLeftSub").textContent=!hasInc?"הכנסות פחות הוצאות קבועות":net<0?"הפסד: הנטו פחות ההוצאות הקבועות":"נשאר לך: הנטו פחות ההוצאות הקבועות";
   // split bar
   const bar=$("splitBar"); bar.innerHTML="";
   CATS.forEach(c=>{ if(!byCat[c]) return; const s=document.createElement("span"); s.style.width=(byCat[c]/out*100)+"%"; s.style.background=CAT[c].color; bar.appendChild(s); });
@@ -1313,6 +1323,19 @@ function renderIncome(){
   body.querySelectorAll(".grp-toggle").forEach(b=>b.addEventListener("click",()=>{grpOpen[b.dataset.g]=!grpOpen[b.dataset.g]; renderIncome();}));
 }
 const grpOpen={}, netOpen={};
+// rough net for a month, 2026 rates (the same as on the osek patur screen).
+// sal = salaried job (Hitzim) gross; biz = everything else (HIIT, EMS, agencies, personal), as a small business (osek zair: 30% counted as expenses).
+let lastNet=null;
+function netEst(sal,biz){
+  const LOW=7703, pen=sal*0.06, blSal=Math.min(sal,LOW)*0.0427+Math.max(0,sal-LOW)*0.1217;
+  const profit=biz*0.7, low=Math.max(0,LOW-sal), blBiz=Math.min(profit,low)*0.077+Math.max(0,profit-low)*0.18;
+  const taxable=Math.max(0,sal+profit-blBiz*0.52*(4.47/7.7));
+  const B=[[7010,.10],[10060,.14],[19000,.20],[25100,.31],[46690,.35],[Infinity,.47]];
+  let tax=0, prev=0; for(const [top,r] of B){ if(taxable<=prev) break; tax+=(Math.min(taxable,top)-prev)*r; prev=top; }
+  tax=Math.max(0,tax-2.25*242);
+  const r2=x=>Math.round(x*100)/100;
+  return {gross:r2(sal+biz), net:r2(sal+biz-pen-blSal-blBiz-tax), pen:r2(pen), bl:r2(blSal+blBiz), tax:r2(tax)};
+}
 // salaried job: rough payslip from the gross, 2026 rates (employee pension 6%; National Insurance + health 4.27% up to 7,703 a month, 12.17% above)
 function rtNet(g){
   if(!g) return "";
