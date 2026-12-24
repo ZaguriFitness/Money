@@ -317,7 +317,12 @@ ul.clean{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;g
 table.simple{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 .simple th,.simple td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
 .simple th{color:var(--muted);font-weight:600;font-size:13px}
-table.simple.nettbl th:first-child{text-align:right;font-weight:400}table.simple.nettbl td,table.simple.nettbl tr>th:not(:first-child){text-align:center}table.simple.nettbl tr.nm td{color:var(--bad)}table.simple.nettbl td.all{font-weight:600}table.simple.nettbl td,table.simple.nettbl th{white-space:nowrap;padding:6px 4px;font-size:13px}table.simple.nettbl tr>th:first-child{white-space:normal}table.simple.nettbl tr.nt th,table.simple.nettbl tr.nt td{font-weight:700}
+table.simple.nettbl th:first-child{text-align:right;font-weight:400}table.simple.nettbl td,table.simple.nettbl tr>th:not(:first-child){text-align:center}table.simple.nettbl tr.nm td{color:var(--bad)}table.simple.nettbl td.all{font-weight:600}
+.netbox{position:relative}
+.nettbl .nc{font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted currentColor;padding:2px 0;cursor:pointer;white-space:nowrap}
+.net-tip{position:absolute;inset-inline:12px;z-index:5;background:var(--ink);color:var(--surface);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.25);direction:rtl;font-variant-numeric:tabular-nums}
+.net-tip::after{content:"";position:absolute;bottom:-7px;left:calc(var(--ax) - 19px);border:7px solid transparent;border-bottom:0;border-top-color:var(--ink)}
+.net-tip b{font-weight:700}table.simple.nettbl td,table.simple.nettbl th{white-space:nowrap;padding:6px 4px;font-size:13px}table.simple.nettbl tr>th:first-child{white-space:normal}table.simple.nettbl tr.nt th,table.simple.nettbl tr.nt td{font-weight:700}
 .meter{height:14px;border-radius:7px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
 .meter span{display:block;height:100%;background:var(--accent)}
 .tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
@@ -721,10 +726,11 @@ function renderMonth(){
   $("kIn").innerHTML=hasInc? fmtExact(Math.round(totIn*100)/100)+' ₪<span class="tag">ברוטו</span>' : "לא רשום";
   const nb=$("netBox"); nb.hidden=!hasInc;
   if(hasInc){ const row=(l,v,neg)=>`<span>${l}</span><span class="v${neg?" neg":""}">${neg&&v?"−":""}${fmt(v)} ₪</span>`;
-    const m=v=>v?`−${fmt(v)} ₪`:"0", tr=(l,f,cls)=>`<tr${cls?` class="${cls}"`:""}><th>${l}</th><td>${f(NE.biz)}</td><td>${f(NE.sal)}</td><td class="all">${f(NE.all)}</td></tr>`;
+    const m=v=>v?`−${fmt(v)} ₪`:"0", tr=(l,f,cls,row)=>`<tr${cls?` class="${cls}"`:""}><th>${l}</th>${[["biz",""],["sal",""],["all","all"]].map(([c,k])=>`<td${k?` class="${k}"`:""}><button type="button" class="nc" data-col="${c}" data-row="${row}">${f(NE[c])}</button></td>`).join("")}</tr>`;
     nb.innerHTML=`<h3>ברוטו ונטו</h3><div class="scroll" style="border:0"><table class="simple nettbl"><tr><th></th><th>עצמאי</th><th>שכיר</th><th>ביחד</th></tr>`
-      +tr("ברוטו",x=>fmtExact(x.gross)+" ₪")+tr("ביטוח לאומי ובריאות",x=>m(x.bl),"nm")+tr("מס הכנסה",x=>m(x.tax),"nm")+tr("פנסיה",x=>m(x.pen),"nm")+tr("נטו, בערך",x=>fmt(x.net)+" ₪","nt")
-      +`</table></div><p class="small muted">מס הכנסה נקבע על כל השנה. כאן הוא מחושב כאילו כל השנה הייתה כמו החודש הזה.</p>`; }
+      +tr("ברוטו",x=>fmtExact(x.gross)+" ₪","","gross")+tr("ביטוח לאומי ובריאות",x=>m(x.bl),"nm","bl")+tr("מס הכנסה",x=>m(x.tax),"nm","tax")+tr("פנסיה",x=>m(x.pen),"nm","pen")+tr("נטו, בערך",x=>fmt(x.net)+" ₪","nt","net")
+      +`</table></div><p class="small muted">מס הכנסה נקבע על כל השנה. כאן הוא מחושב כאילו כל השנה הייתה כמו החודש הזה. לחיצה על מספר מסבירה אותו.</p>`;
+    nb.querySelectorAll(".nc").forEach(b=>b.addEventListener("click",()=>showNetTip(b))); netTipOpen=null; }
   $("kInNet").innerHTML=hasInc? fmt(NE.net)+' ₪<span class="tag">נטו, בערך</span>' : "";
   // the long list (shifts, agencies, personal) is in the income view; here only self-employed vs salaried
   $("kInSub").textContent=hasInc? "" : (shS&&shS.loading?"טוען משמרות מהיומן…":"אפשר למלא למטה");
@@ -1357,13 +1363,55 @@ function netEst(sal,biz,bizPen=0){
   const B=[[7010,.10],[10060,.14],[19000,.20],[25100,.31],[46690,.35],[Infinity,.47]];
   const taxOn=x=>{ let t=0, prev=0; for(const [top,r] of B){ if(x<=prev) break; t+=(Math.min(x,top)-prev)*r; prev=top; } return t; };
   // income tax is on salary and business together; the employer takes the salary's part (with the credit points), the rest falls on the business
-  const tax=Math.max(0,taxOn(Math.max(0,sal+profit-blBiz*0.52*(4.47/7.7)))-CRED), taxSal=Math.min(tax,Math.max(0,taxOn(sal)-CRED)), taxBiz=tax-taxSal;
+  const blDed=blBiz*0.52*(4.47/7.7), taxable=Math.max(0,sal+profit-blDed);
+  const tax=Math.max(0,taxOn(taxable)-CRED), taxSal=Math.min(tax,Math.max(0,taxOn(sal)-CRED)), taxBiz=tax-taxSal;
   const r2=x=>Math.round(x*100)/100;
   return {gross:r2(sal+biz), net:r2(sal+biz-pen-bizPen-blSal-blBiz-tax), pen:r2(pen+bizPen), bl:r2(blSal+blBiz), tax:r2(tax),
     sal:{gross:r2(sal), bl:r2(blSal), tax:r2(taxSal), pen:r2(pen), net:r2(sal-blSal-taxSal-pen)},
     biz:{gross:r2(biz), bl:r2(blBiz), tax:r2(taxBiz), pen:r2(bizPen), net:r2(biz-blBiz-taxBiz-bizPen)},
-    all:{}};
+    all:{}, w:{sal,biz,bizPen,profit,low,blDed,taxable,taxAll:taxOn(taxable),taxSalRaw:taxOn(sal),CRED,LOW}};
 }
+// the explanation shown when a number in the gross/net table is tapped
+function netTip(NE,col,row){
+  const w=NE.w, f=x=>fmtExact(Math.round(x*100)/100), S=NE.sal, Z=NE.biz;
+  const brk=x=>{ const B=[[7010,10],[10060,14],[19000,20],[25100,31],[46690,35],[Infinity,47]]; let prev=0, out=[]; for(const [top,r] of B){ if(x<=prev) break; const part=Math.min(x,top)-prev; out.push(`${f(part)} × ${r}% = ${f(part*r/100)}`); prev=top; } return out.join("<br>"); };
+  const T={
+    biz:{
+      gross:"כל מה שנכנס מהעסק החודש: משמרות HIIT, פמי, מובמנט ואימונים אישיים.",
+      bl: !w.biz?"אין הכנסה מהעסק החודש.":`רווח = 70% ממה שנכנס (עוסק זעיר: 30% נחשבים הוצאות)<br>${f(w.biz)} × 70% = <b>${f(w.profit)}</b><br>`+(w.profit<=w.low?`${f(w.profit)} × 7.7% = <b>${f(Z.bl)} ₪</b><br>7.7% = 4.47% לאומי + 3.23% בריאות, כי הכול מתחת ל־${f(w.LOW)} (יחד עם המשכורת).`:`${f(w.low)} × 7.7% + ${f(w.profit-w.low)} × 18% = <b>${f(Z.bl)} ₪</b><br>עד ${f(w.LOW)} בחודש (יחד עם המשכורת) 7.7%, מעל זה 18%.`),
+      tax:`מס הכנסה נספר על המשכורת והעסק ביחד:<br>${f(w.sal)} משכורת + ${f(w.profit)} רווח − ${f(w.blDed)} (חלק מהביטוח הלאומי מוכר) = <b>${f(w.taxable)}</b><br>${brk(w.taxable)}<br>ביחד ${f(w.taxAll)} − ${f(w.CRED)} נקודות זיכוי = ${f(NE.tax)}<br>`+(S.tax?`פחות ${f(S.tax)} שכבר יורדים מהמשכורת = <b>${f(Z.tax)} ₪</b>`:`מהמשכורת לא יורד מס, אז הכול על העסק: <b>${f(Z.tax)} ₪</b>`),
+      pen: w.bizPen?`ההפקדה שלך כעצמאי: התשלום "מיטב פנסיה" בהוצאות הקבועות החודש = <b>${f(w.bizPen)} ₪</b>.<br>הכסף נשאר שלך, בקרן.`:"אין החודש תשלום פנסיה בהוצאות הקבועות.",
+      net:`${f(Z.gross)} − ${f(Z.bl)} − ${f(Z.tax)} − ${f(Z.pen)} = <b>${f(Z.net)} ₪</b>`},
+    sal:{
+      gross:"המשכורת מחצים החודש: השעות ביומן × 35 ₪ לשעה, לפני ניכויים.",
+      bl: !w.sal?"אין משכורת החודש.":(w.sal<=w.LOW?`${f(w.sal)} × 4.27% = <b>${f(S.bl)} ₪</b><br>4.27% = החלק של העובד (לאומי + בריאות) עד ${f(w.LOW)} בחודש.`:`${f(w.LOW)} × 4.27% + ${f(w.sal-w.LOW)} × 12.17% = <b>${f(S.bl)} ₪</b>`),
+      tax: !w.sal?"אין משכורת החודש.":`המעסיק מחשב רק על המשכורת:<br>${brk(w.sal)}<br>${f(w.taxSalRaw)} − ${f(w.CRED)} נקודות זיכוי (2.25 × 242) = `+(S.tax?`<b>${f(S.tax)} ₪</b>`:`פחות מאפס, אז <b>0</b>.<br>מס מהתלוש יתחיל רק במשכורת של בערך 5,450 ₪ בחודש.`),
+      pen: !w.sal?"אין משכורת החודש.":`${f(w.sal)} × 6% = <b>${f(S.pen)} ₪</b><br>6% יורדים לך מהתלוש לפנסיה. המעסיק מוסיף עוד 12.5% משלו, וזה לא יורד ממך. הכסף נשאר שלך, בקרן.`,
+      net:`${f(S.gross)} − ${f(S.bl)} − ${f(S.tax)} − ${f(S.pen)} = <b>${f(S.net)} ₪</b>`},
+    all:{
+      gross:`${f(Z.gross)} עצמאי + ${f(S.gross)} שכיר = <b>${f(NE.gross)} ₪</b>`,
+      bl:`${f(Z.bl)} עצמאי + ${f(S.bl)} שכיר = <b>${f(NE.bl)} ₪</b>`,
+      tax:`${f(Z.tax)} עצמאי + ${f(S.tax)} שכיר = <b>${f(NE.tax)} ₪</b>`,
+      pen:`${f(Z.pen)} עצמאי + ${f(S.pen)} שכיר = <b>${f(NE.pen)} ₪</b>`,
+      net:`${f(NE.gross)} − ${f(NE.bl)} − ${f(NE.tax)} − ${f(NE.pen)} = <b>${f(NE.net)} ₪</b>`}
+  };
+  return T[col][row];
+}
+let netTipOpen=null;
+function showNetTip(btn){
+  document.querySelectorAll(".net-tip").forEach(x=>x.remove());
+  const key=btn.dataset.col+btn.dataset.row;
+  if(netTipOpen===key){ netTipOpen=null; return; }
+  netTipOpen=key;
+  const tip=document.createElement("div"); tip.className="net-tip"; tip.setAttribute("role","note");
+  tip.innerHTML=netTip(lastNet,btn.dataset.col,btn.dataset.row);
+  const box=$("netBox"); box.appendChild(tip);
+  const b=btn.getBoundingClientRect(), bb=box.getBoundingClientRect();
+  tip.style.top=(b.top-bb.top-tip.offsetHeight-10)+"px";
+  const ax=Math.min(Math.max(b.left+b.width/2-bb.left,24),bb.width-24); tip.style.setProperty("--ax",ax+"px");
+  if(tip.getBoundingClientRect().top<8) window.scrollBy({top:tip.getBoundingClientRect().top-12,behavior:"smooth"});
+}
+document.addEventListener("click",e=>{ if(!e.target.closest(".nc,.net-tip")){ document.querySelectorAll(".net-tip").forEach(x=>x.remove()); netTipOpen=null; } });
 // salaried job: rough payslip from the gross, 2026 rates (employee pension 6%; National Insurance + health 4.27% up to 7,703 a month, 12.17% above)
 function rtNet(g){
   if(!g) return "";
