@@ -408,6 +408,7 @@ a.task:hover{border-color:var(--accent)}
         <div class="ledger" id="incBody"><p class="muted small">המשמרות נטענות מהיומן…</p></div>
         <div id="provBoxes"></div>
         <div id="ownBox"></div>
+        <div class="ledger" id="incSal"></div>
         <div class="sh-head"><span class="status" id="incStatus" role="status" style="flex:1">טוען מהיומן…</span><button class="refresh" id="incRefresh">רענון מהיומן</button><button type="button" class="linkbtn" id="calLinkBtn" style="flex-basis:100%;text-align:right">חיבור קבוע ליומן</button></div>
       </div>
     </div>
@@ -1277,14 +1278,16 @@ const dShort=new Intl.DateTimeFormat("he-IL",{timeZone:TZ,weekday:"short"});
 function renderIncome(){
   renderProvs();
   const body=$("incBody"), st=$("incStatus");
+  $("incSal").innerHTML="";
   const inc=getM(cur).income||{}, biz=(inc.extra||0)+(inc.biz||0), manual=false;
   const s=shifts[key(cur)], ok=s&&s.ok;
   const reg=ok?s.list.filter(x=>!x.isC&&!x.isE&&!x.isR):[], cty=ok?s.list.filter(x=>x.isC):[], ems=ok?s.list.filter(x=>x.isE):[], rt=ok?s.list.filter(x=>x.isR):[];
   const pay=l=>Math.round(l.reduce((a,x)=>a+x.pay,0)*100)/100, rp=pay(reg), cp=pay(cty), ep=pay(ems), tp=pay(rt);
   // split bar + legend (same look as expenses)
-  const parts=manual?[["משכורת בפועל",inc.hiit,"var(--accent)"]]:[["משמרות HIIT",rp,"var(--accent)"],["משמרות קנטרי",cp,"var(--save)"],["EMS",ep,"var(--ems)"],["חצים",tp,"var(--rt)"]];
+  const parts=manual?[["משכורת בפועל",inc.hiit,"var(--accent)"]]:[["משמרות HIIT",rp,"var(--accent)"],["משמרות קנטרי",cp,"var(--save)"],["EMS",ep,"var(--ems)"]];
   PROV.forEach(p=>parts.push([p.name,provDueFor(p,cur)||0,p.color]));
   parts.push(["אימונים אישיים",ownTotal(cur),"var(--warn)"]);
+  if(!manual) parts.push(["חצים",tp,"var(--rt)"]);
   parts.push(["נוסף",biz,"var(--gov)"]);
   const tot=parts.reduce((a,p)=>a+p[1],0);
   $("inSplit").innerHTML=tot>0?parts.filter(p=>p[1]>0).map(p=>`<span style="width:${p[1]/tot*100}%;background:${p[2]}"></span>`).join(""):"";
@@ -1322,13 +1325,15 @@ function renderIncome(){
   };
   xlGroups={"lg-reg":["משמרות HIIT",reg],"lg-cty":["משמרות קנטרי",cty],"lg-ems":["EMS",ems],"lg-rt":["חצים",rt]};
   loadXlsx();
-  const rows=grp("משמרות HIIT",reg,rp,"lg-reg")+grp("משמרות קנטרי",cty,cp,"lg-cty")+grp("EMS",ems,ep,"lg-ems")+grp("חצים",rt,tp,"lg-rt",rtNet(tp));
+  const rows=grp("משמרות HIIT",reg,rp,"lg-reg")+grp("משמרות קנטרי",cty,cp,"lg-cty")+grp("EMS",ems,ep,"lg-ems");
+  // the salaried job comes last, after the agencies and personal training
+  $("incSal").innerHTML=grp("חצים",rt,tp,"lg-rt",rtNet(tp));
   const notes=s.flags.map(f=>`<div class="sh-notice" style="background:var(--warn-bg);color:var(--warn)">${esc(f)}</div>`).join("");
-  body.innerHTML=(rows||`<p class="muted small">אין משמרות ביומן בחודש הזה.</p>`)+notes
+  body.innerHTML=(rows||(rt.length?"":`<p class="muted small">אין משמרות ביומן בחודש הזה.</p>`))+notes
     +(manual&&rows?`<p class="small muted">בחודש הזה רשמת משכורת בפועל, אז היא נספרת בסיכום במקום המשמרות.</p>`:"");
-  body.querySelectorAll(".net-btn").forEach(b=>b.addEventListener("click",()=>{ netOpen[b.dataset.g]=!netOpen[b.dataset.g]; renderIncome(); }));
-  body.querySelectorAll(".xl-btn").forEach(b=>b.addEventListener("click",()=>exportXlsx(b.dataset.g)));
-  body.querySelectorAll(".grp-toggle").forEach(b=>b.addEventListener("click",()=>{grpOpen[b.dataset.g]=!grpOpen[b.dataset.g]; renderIncome();}));
+  [body,$("incSal")].forEach(el=>el.querySelectorAll(".net-btn").forEach(b=>b.addEventListener("click",()=>{ netOpen[b.dataset.g]=!netOpen[b.dataset.g]; renderIncome(); })));
+  [body,$("incSal")].forEach(el=>el.querySelectorAll(".xl-btn").forEach(b=>b.addEventListener("click",()=>exportXlsx(b.dataset.g))));
+  [body,$("incSal")].forEach(el=>el.querySelectorAll(".grp-toggle").forEach(b=>b.addEventListener("click",()=>{grpOpen[b.dataset.g]=!grpOpen[b.dataset.g]; renderIncome();})));
 }
 const grpOpen={}, netOpen={};
 // rough net for a month, 2026 rates (the same as on the osek patur screen).
