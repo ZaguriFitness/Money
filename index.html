@@ -68,7 +68,8 @@ section.panel{display:flex;flex-direction:column;gap:16px}
 .kpi .branch>span{display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid var(--line);border-radius:10px;padding:4px 2px;line-height:1.25}
 .kpi .branch i{font-style:normal;color:var(--muted);font-size:15px;line-height:1}
 .kpi .branch small{font-size:12px;color:var(--muted)}
-.kpi .branch b{font-family:var(--f-display);font-size:16px;font-variant-numeric:tabular-nums;font-weight:600}
+#kIn{font-size:22px;white-space:nowrap}
+.kpi .branch b{font-family:var(--f-display);font-size:13.5px;white-space:nowrap;letter-spacing:-.2px;font-variant-numeric:tabular-nums;font-weight:600}
 .kpi .val2{font-family:var(--f-display);font-size:19px;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
 .netbox .kv .v.neg{color:var(--bad)}
 .kpi.left .val{color:var(--accent)}
@@ -709,15 +710,15 @@ function renderMonth(){
   $("kOutSub").textContent=paid+" מתוך "+rows.length+" שולמו";
   const rtSal=shS&&shS.ok?shS.list.filter(x=>x.isR).reduce((a,x)=>a+x.pay,0):0;
   const NE=netEst(rtSal,Math.max(0,totIn-rtSal)); lastNet=NE;
-  $("kIn").innerHTML=hasInc? fmt(totIn)+' ₪<span class="tag">ברוטו</span>' : "לא רשום";
+  $("kIn").innerHTML=hasInc? fmtExact(Math.round(totIn*100)/100)+' ₪<span class="tag">ברוטו</span>' : "לא רשום";
   const nb=$("netBox"); nb.hidden=!hasInc;
   if(hasInc){ const row=(l,v,neg)=>`<span>${l}</span><span class="v${neg?" neg":""}">${neg&&v?"−":""}${fmt(v)} ₪</span>`;
-    nb.innerHTML=`<h3>ברוטו ונטו</h3><div class="kv">${row("ברוטו (כל מה שנכנס)",NE.gross)}${row("ביטוח לאומי ובריאות",NE.bl,1)}${row("מס הכנסה",NE.tax,1)}${NE.pen?row("פנסיה מהמשכורת (נשארת שלך)",NE.pen,1):""}<span><b>נטו, בערך</b></span><span class="v"><b>${fmt(NE.net)} ₪</b></span></div>`; }
+    nb.innerHTML=`<h3>ברוטו ונטו</h3><div class="kv"><span>ברוטו (כל מה שנכנס)</span><span class="v">${fmtExact(NE.gross)} ₪</span>${row("ביטוח לאומי ובריאות",NE.bl,1)}${row("מס הכנסה",NE.tax,1)}${NE.pen?row("פנסיה מהמשכורת (נשארת שלך)",NE.pen,1):""}<span><b>נטו, בערך</b></span><span class="v"><b>${fmt(NE.net)} ₪</b></span></div>`; }
   $("kInNet").innerHTML=hasInc? fmt(NE.net)+' ₪<span class="tag">נטו, בערך</span>' : "";
   // the long list (shifts, agencies, personal) is in the income view; here only self-employed vs salaried
   $("kInSub").textContent=hasInc? "" : (shS&&shS.loading?"טוען משמרות מהיומן…":"אפשר למלא למטה");
   const ks=$("kInSplit"); ks.hidden=!hasInc;
-  if(hasInc) ks.innerHTML=`<span><i aria-hidden="true">↘</i><small>עצמאי</small><b>${fmt(Math.max(0,totIn-rtSal))} ₪</b></span><span><i aria-hidden="true">↙</i><small>שכיר</small><b>${fmt(rtSal)} ₪</b></span>`;
+  if(hasInc) ks.innerHTML=`<span><i aria-hidden="true">↘</i><small>עצמאי</small><b>${fmtExact(Math.round(Math.max(0,totIn-rtSal)*100)/100)} ₪</b></span><span><i aria-hidden="true">↙</i><small>שכיר</small><b>${fmtExact(Math.round(rtSal*100)/100)} ₪</b></span>`;
   renderIncome();
   const net=(hasInc?NE.net:totIn)-out;
   $("kLeft").textContent=hasInc? (net<0?"−":"")+fmt(Math.abs(net))+" ₪" : "—";
