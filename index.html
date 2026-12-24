@@ -688,8 +688,12 @@ if(!$("p-"+start)) start="month"; show(start);
 function monthRows(m){
   const md=getM(m);
   return P.filter(p=>appliesIn(p,m)&&!p.noMonth&&!(((md.items||{})[p.k]||{}).skip)).map(p=>{const it=(md.items||{})[p.k]||{}; const has=typeof it.a==="number"; return {p,a:has?it.a:p.typ,est:!has,s:it.s||"none",log:Array.isArray(it.log)?it.log:null};})
-    .filter(r=>r.p.every!==12 || !r.est); // yearly payments show only in the month they were actually paid
+    .filter(r=>r.p.every!==12 || !r.est) // yearly payments show only in the month they were actually paid
+    .sort((a,b)=>monthRank(a.p)-monthRank(b.p));
 }
+// the order the user asked for in "this month"; anything else goes before National Insurance and the pension, which come last
+const MONTH_ORDER=[/חשמל/,/ועד/,/אינטרנט/,/claude|קלוד/i,/דלק/,/ibi|אי.?בי.?אי/i,null,/ביטוח לאומי/,/מיטב|פנסיה/];
+function monthRank(p){ const i=MONTH_ORDER.findIndex(r=>r&&r.test(p.name)); return i<0?MONTH_ORDER.indexOf(null):i; }
 function renderMonth(){
   $("mTitle").textContent=MONTHS[cur-1]+" "+YEAR;
   $("prevM").disabled=cur===1; $("nextM").disabled=cur===12;
