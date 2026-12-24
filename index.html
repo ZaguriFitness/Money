@@ -64,6 +64,11 @@ section.panel{display:flex;flex-direction:column;gap:16px}
 .kpi .val{font-family:var(--f-display);font-size:26px;font-variant-numeric:tabular-nums;line-height:1.2}
 .kpi .sub{font-size:13px;color:var(--muted)}
 .kpi .val .tag,.kpi .val2 .tag{font-family:var(--f-body,inherit);font-size:12px;color:var(--muted);font-weight:400;margin-inline-start:4px}
+.kpi .branch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 4px}
+.kpi .branch>span{display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid var(--line);border-radius:10px;padding:4px 2px;line-height:1.25}
+.kpi .branch i{font-style:normal;color:var(--muted);font-size:15px;line-height:1}
+.kpi .branch small{font-size:12px;color:var(--muted)}
+.kpi .branch b{font-family:var(--f-display);font-size:16px;font-variant-numeric:tabular-nums;font-weight:600}
 .kpi .val2{font-family:var(--f-display);font-size:19px;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
 .netbox .kv .v.neg{color:var(--bad)}
 .kpi.left .val{color:var(--accent)}
@@ -387,7 +392,7 @@ a.task:hover{border-color:var(--accent)}
     </div>
 
     <div class="kpis" id="kpiRow" role="tablist" aria-label="הכנסות או הוצאות קבועות">
-      <button class="kpi kpi-link" id="kInBtn" role="tab" aria-selected="false" aria-controls="viewIn"><span class="lbl">הכנסות</span><span class="val" id="kIn">—</span><span class="val2" id="kInNet"></span><span class="sub" id="kInSub">משכורת + עסק</span></button>
+      <button class="kpi kpi-link" id="kInBtn" role="tab" aria-selected="false" aria-controls="viewIn"><span class="lbl">הכנסות</span><span class="val" id="kIn">—</span><span class="branch" id="kInSplit" hidden></span><span class="val2" id="kInNet"></span><span class="sub" id="kInSub">משכורת + עסק</span></button>
       <button class="kpi kpi-link" id="kOutBtn" role="tab" aria-selected="true" aria-controls="viewOut"><span class="lbl">הוצאות קבועות</span><span class="val" id="kOut">—</span><span class="sub" id="kOutSub"></span></button>
       <div class="kpi left"><span class="lbl">רווח / הפסד</span><span class="val" id="kLeft">—</span><span class="sub" id="kLeftSub">הכנסות פחות הוצאות קבועות</span></div>
     </div>
@@ -708,7 +713,10 @@ function renderMonth(){
   if(hasInc){ const row=(l,v,neg)=>`<span>${l}</span><span class="v${neg?" neg":""}">${neg&&v?"−":""}${fmt(v)} ₪</span>`;
     nb.innerHTML=`<h3>ברוטו ונטו</h3><div class="kv">${row("ברוטו (כל מה שנכנס)",NE.gross)}${row("ביטוח לאומי ובריאות",NE.bl,1)}${row("מס הכנסה",NE.tax,1)}${NE.pen?row("פנסיה מהמשכורת (נשארת שלך)",NE.pen,1):""}<span><b>נטו, בערך</b></span><span class="v"><b>${fmt(NE.net)} ₪</b></span></div>`; }
   $("kInNet").innerHTML=hasInc? fmt(NE.net)+' ₪<span class="tag">נטו, בערך</span>' : "";
-  $("kInSub").textContent=hasInc? (manual?"משכורת "+fmt(inc.hiit):"משמרות "+fmt(shTot||0))+(pv?" · "+PROV.map(p=>p.name).join("/")+" "+fmt(pv):"")+(own?" · אישיים "+fmt(own):"")+(more?" · נוסף "+fmt(more):"") : (shS&&shS.loading?"טוען משמרות מהיומן…":"אפשר למלא למטה");
+  // the long list (shifts, agencies, personal) is in the income view; here only self-employed vs salaried
+  $("kInSub").textContent=hasInc? "" : (shS&&shS.loading?"טוען משמרות מהיומן…":"אפשר למלא למטה");
+  const ks=$("kInSplit"); ks.hidden=!hasInc;
+  if(hasInc) ks.innerHTML=`<span><i aria-hidden="true">↘</i><small>עצמאי</small><b>${fmt(Math.max(0,totIn-rtSal))} ₪</b></span><span><i aria-hidden="true">↙</i><small>שכיר</small><b>${fmt(rtSal)} ₪</b></span>`;
   renderIncome();
   const net=(hasInc?NE.net:totIn)-out;
   $("kLeft").textContent=hasInc? (net<0?"−":"")+fmt(Math.abs(net))+" ₪" : "—";
