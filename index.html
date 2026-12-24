@@ -317,7 +317,7 @@ ul.clean{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;g
 table.simple{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 .simple th,.simple td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
 .simple th{color:var(--muted);font-weight:600;font-size:13px}
-table.simple.nettbl th:first-child{text-align:right;font-weight:400}table.simple.nettbl td,table.simple.nettbl tr>th:not(:first-child){text-align:center}table.simple.nettbl tr.minus td{color:var(--bad)}table.simple.nettbl tr.nt th,table.simple.nettbl tr.nt td{font-weight:700}
+table.simple.nettbl th:first-child{text-align:right;font-weight:400}table.simple.nettbl td,table.simple.nettbl tr>th:not(:first-child){text-align:center}table.simple.nettbl tr.nm td{color:var(--bad)}table.simple.nettbl td.all{font-weight:600}table.simple.nettbl td,table.simple.nettbl th{white-space:nowrap;padding:6px 4px;font-size:13px}table.simple.nettbl tr>th:first-child{white-space:normal}table.simple.nettbl tr.nt th,table.simple.nettbl tr.nt td{font-weight:700}
 .meter{height:14px;border-radius:7px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
 .meter span{display:block;height:100%;background:var(--accent)}
 .tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
@@ -714,21 +714,24 @@ function renderMonth(){
   const paid=rows.filter(r=>r.s==="paid").length;
   $("kOutSub").textContent=paid+" מתוך "+rows.length+" שולמו";
   const rtSal=shS&&shS.ok?shS.list.filter(x=>x.isR).reduce((a,x)=>a+x.pay,0):0;
-  const NE=netEst(rtSal,Math.max(0,totIn-rtSal)); lastNet=NE;
+  // the self-employed pension deposit is the pension payment in the fixed expenses (this month's amount)
+  const penP=P.find(p=>/מיטב|פנסיה/.test(p.name)), penR=penP?rows.find(r=>r.p.k===penP.k):null, bizPen=penR?penR.a:0;
+  const NE=netEst(rtSal,Math.max(0,totIn-rtSal),bizPen); lastNet=NE;
+  NE.all={gross:NE.gross,bl:NE.bl,tax:NE.tax,pen:NE.pen,net:NE.net};
   $("kIn").innerHTML=hasInc? fmtExact(Math.round(totIn*100)/100)+' ₪<span class="tag">ברוטו</span>' : "לא רשום";
   const nb=$("netBox"); nb.hidden=!hasInc;
   if(hasInc){ const row=(l,v,neg)=>`<span>${l}</span><span class="v${neg?" neg":""}">${neg&&v?"−":""}${fmt(v)} ₪</span>`;
-    const m=v=>v?`−${fmt(v)} ₪`:"0", tr=(l,f,cls)=>`<tr${cls?` class="${cls}"`:""}><th>${l}</th><td>${f(NE.biz)}</td><td>${f(NE.sal)}</td></tr>`;
-    nb.innerHTML=`<h3>ברוטו ונטו</h3><div class="scroll" style="border:0"><table class="simple nettbl"><tr><th></th><th>עצמאי</th><th>שכיר</th></tr>`
-      +tr("ברוטו",x=>fmtExact(x.gross)+" ₪")+tr("ביטוח לאומי ובריאות",x=>m(x.bl),"minus")+tr("מס הכנסה",x=>m(x.tax),"minus")+tr("פנסיה",x=>x===NE.biz?"—":m(x.pen),"minus")+tr("נטו, בערך",x=>fmt(x.net)+" ₪","nt")
-      +`</table></div><div class="kv"><span><b>נטו ביחד, בערך</b></span><span class="v"><b>${fmt(NE.net)} ₪</b></span></div><p class="small muted">מס הכנסה נקבע על כל השנה. כאן הוא מחושב כאילו כל השנה הייתה כמו החודש הזה.</p>`; }
+    const m=v=>v?`−${fmt(v)} ₪`:"0", tr=(l,f,cls)=>`<tr${cls?` class="${cls}"`:""}><th>${l}</th><td>${f(NE.biz)}</td><td>${f(NE.sal)}</td><td class="all">${f(NE.all)}</td></tr>`;
+    nb.innerHTML=`<h3>ברוטו ונטו</h3><div class="scroll" style="border:0"><table class="simple nettbl"><tr><th></th><th>עצמאי</th><th>שכיר</th><th>ביחד</th></tr>`
+      +tr("ברוטו",x=>fmtExact(x.gross)+" ₪")+tr("ביטוח לאומי ובריאות",x=>m(x.bl),"nm")+tr("מס הכנסה",x=>m(x.tax),"nm")+tr("פנסיה",x=>m(x.pen),"nm")+tr("נטו, בערך",x=>fmt(x.net)+" ₪","nt")
+      +`</table></div><p class="small muted">מס הכנסה נקבע על כל השנה. כאן הוא מחושב כאילו כל השנה הייתה כמו החודש הזה.</p>`; }
   $("kInNet").innerHTML=hasInc? fmt(NE.net)+' ₪<span class="tag">נטו, בערך</span>' : "";
   // the long list (shifts, agencies, personal) is in the income view; here only self-employed vs salaried
   $("kInSub").textContent=hasInc? "" : (shS&&shS.loading?"טוען משמרות מהיומן…":"אפשר למלא למטה");
   const ks=$("kInSplit"); ks.hidden=!hasInc;
   if(hasInc) ks.innerHTML=`<span><i aria-hidden="true">↘</i><small>עצמאי</small><b>${fmtExact(Math.round(Math.max(0,totIn-rtSal)*100)/100)} ₪</b></span><span><i aria-hidden="true">↙</i><small>שכיר</small><b>${fmtExact(Math.round(rtSal*100)/100)} ₪</b></span>`;
   renderIncome();
-  const net=(hasInc?NE.net:totIn)-out;
+  const net=(hasInc?NE.net+bizPen:totIn)-out;
   $("kLeft").textContent=hasInc? (net<0?"−":"")+fmt(Math.abs(net))+" ₪" : "—";
   $("kLeft").classList.toggle("neg",hasInc&&net<0);
   $("kLeftSub").textContent=!hasInc?"הכנסות פחות הוצאות קבועות":net<0?"הפסד: הנטו פחות ההוצאות הקבועות":"נשאר לך: הנטו פחות ההוצאות הקבועות";
@@ -1348,7 +1351,7 @@ const grpOpen={}, netOpen={};
 // rough net for a month, 2026 rates (the same as on the osek patur screen).
 // sal = salaried job (Hitzim) gross; biz = everything else (HIIT, EMS, agencies, personal), as a small business (osek zair: 30% counted as expenses).
 let lastNet=null;
-function netEst(sal,biz){
+function netEst(sal,biz,bizPen=0){
   const LOW=7703, CRED=2.25*242, pen=sal*0.06, blSal=Math.min(sal,LOW)*0.0427+Math.max(0,sal-LOW)*0.1217;
   const profit=biz*0.7, low=Math.max(0,LOW-sal), blBiz=Math.min(profit,low)*0.077+Math.max(0,profit-low)*0.18;
   const B=[[7010,.10],[10060,.14],[19000,.20],[25100,.31],[46690,.35],[Infinity,.47]];
@@ -1356,9 +1359,10 @@ function netEst(sal,biz){
   // income tax is on salary and business together; the employer takes the salary's part (with the credit points), the rest falls on the business
   const tax=Math.max(0,taxOn(Math.max(0,sal+profit-blBiz*0.52*(4.47/7.7)))-CRED), taxSal=Math.min(tax,Math.max(0,taxOn(sal)-CRED)), taxBiz=tax-taxSal;
   const r2=x=>Math.round(x*100)/100;
-  return {gross:r2(sal+biz), net:r2(sal+biz-pen-blSal-blBiz-tax), pen:r2(pen), bl:r2(blSal+blBiz), tax:r2(tax),
+  return {gross:r2(sal+biz), net:r2(sal+biz-pen-bizPen-blSal-blBiz-tax), pen:r2(pen+bizPen), bl:r2(blSal+blBiz), tax:r2(tax),
     sal:{gross:r2(sal), bl:r2(blSal), tax:r2(taxSal), pen:r2(pen), net:r2(sal-blSal-taxSal-pen)},
-    biz:{gross:r2(biz), bl:r2(blBiz), tax:r2(taxBiz), pen:0, net:r2(biz-blBiz-taxBiz)}};
+    biz:{gross:r2(biz), bl:r2(blBiz), tax:r2(taxBiz), pen:r2(bizPen), net:r2(biz-blBiz-taxBiz-bizPen)},
+    all:{}};
 }
 // salaried job: rough payslip from the gross, 2026 rates (employee pension 6%; National Insurance + health 4.27% up to 7,703 a month, 12.17% above)
 function rtNet(g){
